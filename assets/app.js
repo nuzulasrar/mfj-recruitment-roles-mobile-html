@@ -1473,6 +1473,8 @@
     const total = scores.reduce((sum, value) => sum + Number(value), 0);
     return { total, label: total > 80 ? 'Approved' : 'Not Approved' };
   }
+  const papdReviewReady = (p) => p.hiring === 'Expatriate' ? !!expatResult(p.expatAssessment?.scores) : fwReady(p);
+  const papdReviewPrerequisite = (p) => p.hiring === 'Expatriate' ? 'the assessment' : 'approved advertising verification';
   const papdReviewButton = (action, p, label) => `<button type="button" class="btn btn--ghost btn--block" data-act="${action}" data-id="${esc(p.id)}">${label}</button>`;
   const reportType = (c) => c?.category === 'PAPD' ? c.hiring === 'Expatriate' ? 'hor' : c.hiring === 'Foreign worker' ? 'bat' : null : null;
   const linkedPapdForm = (p) => {
@@ -1527,7 +1529,7 @@
     else {
       const editable = canEditPapdReview(p);
       const expat = p.hiring === 'Expatriate';
-      const ready = expat ? !!expatResult(p.expatAssessment?.scores) : fwReady(p);
+      const ready = papdReviewReady(p);
       const endorsement = p.endorsementReview;
       const local = reviewCase(p);
       const filled = p.advertisingVerification?.counts?.successful ?? (local ? filledOf(local) : null);
@@ -1538,14 +1540,16 @@
         ${detail('Recommendation Status', status)}
         ${!expat ? detail('Number of Positions Recommended', r?.number) : ''}
         ${detail('Recommending Officer’s Remarks', r?.comments, true)}</div>
-        ${editable ? ready ? papdReviewButton('papd-review-recommend', p, 'Edit Recommendation')
-          : `<p class="sub">Save ${expat ? 'the assessment' : 'approved advertising verification'} before submitting a recommendation.</p><a class="link-btn" href="${href}">Open ${formTab}</a>` : ''}</section>
+        ${editable && p.recommendationDraft ? '<p class="sub">Recommendation draft saved.</p>' : ''}
+        ${editable && !ready ? `<p class="sub">Save ${papdReviewPrerequisite(p)} before submitting a recommendation.</p><a class="link-btn" href="${href}">Open ${formTab}</a>` : ''}
+        ${editable ? papdReviewButton('papd-review-recommend', p, 'Edit Recommendation') : ''}</section>
         <section class="card"><h2 class="card__title">Endorsement</h2><div class="details">
           ${detail('Endorsement Status', endorsement?.status || dcs?.result || 'Not submitted')}
           ${detail('Number of Positions Recommended', r?.number)}
           ${filled != null ? detail('Positions filled by local talent', filled) : ''}</div>
           ${endorsement ? `<p class="sub">Submitted for PAPD Admin review by ${esc(papdOfficer(endorsement.by).name)} on ${esc(fmtDT(endorsement.at))}.</p>` : ''}
-          ${editable && ready && r ? papdReviewButton('papd-review-endorse', p, 'Edit Endorsement') : ''}</section>
+          ${editable && p.endorsementDraft ? '<p class="sub">Endorsement draft saved.</p>' : ''}
+          ${editable ? papdReviewButton('papd-review-endorse', p, 'Edit Endorsement') : ''}</section>
         <section class="card"><h2 class="card__title">Decision Letter and Hand-Off</h2><div class="details">
           ${detail('Letter reference', p.letter?.ref)}${detail('Letter type', p.letter?.type || 'Not issued yet')}
           ${detail('Number approved', p.letter?.approved)}${detail('Letter date', fmtDate(p.letter?.date))}
@@ -2970,12 +2974,20 @@
     const at = nowISO();
     p.recommendation = { status: status === 'Not recommended' ? status : number < p.posts ? 'Recommended with fewer posts' : 'Recommended',
       number, comments, by: session.user, at };
+    delete p.recommendationDraft;
     delete p.endorsementReview;
     assignCertification(p, at);
     p.history.unshift({ at, by: me().name, text: `Recommendation submitted: ${p.recommendation.status} · ${plural(number, 'position')}.` });
     save();
     go(`#/papd/${encodeURIComponent(p.id)}/decision`);
     toast('Recommendation saved.');
+  }
+
+  function savePapdReviewDraft(p, kind, values) {
+    p[`${kind}Draft`] = values;
+    if (lastSheet) lastSheet.auditName = `Saved ${kind} draft`;
+    save();
+    toast('Draft saved.');
   }
 
   Object.assign(ACTIONS, {
@@ -3047,21 +3059,30 @@
       const p = papdById(el.dataset.id);
       if (!canEditPapdReview(p)) return;
       const expat = p.hiring === 'Expatriate';
-      if (expat ? !expatResult(p.expatAssessment?.scores) : !fwReady(p)) return;
+      const ready = papdReviewReady(p);
+      const draft = p.recommendationDraft;
       const rec = p.recommendation;
-      const selected = rec ? rec.status === 'Not recommended' ? 'Not recommended' : 'Recommended' : '';
+      const selected = draft?.status ?? (rec ? rec.status === 'Not recommended' ? 'Not recommended' : 'Recommended' : '');
       const limit = recommendationLimit(p);
       openSheet(`${sheetHead('Recommendation', p.id)}${errSlot('review')}
+        ${ready ? '' : `<p class="sub">Save ${papdReviewPrerequisite(p)} before submitting. You can save your edits as a draft now.</p>`}
         ${selectField('status', 'Recommendation Status', [['', 'Select status…'], 'Recommended', ['Not recommended', 'Not Recommended']], selected)}
-        ${expat ? '' : inp('number', 'Number of Positions Recommended', rec?.number ?? limit, 'number', `min="0" max="${limit}" step="1"`)}
-        <div class="field"><label class="field__label" for="review-remarks">Recommending Officer’s Remarks</label><textarea class="textarea" id="review-remarks" name="comments" maxlength="1000">${esc(rec?.comments)}</textarea>${errSlot('comments')}</div>
-        ${sheetFoot('Submit Recommendation')}`, (fd, form) => {
+        ${expat ? '' : inp('number', 'Number of Positions Recommended', draft?.number ?? rec?.number ?? limit, 'number', `min="0" max="${limit}" step="1"`)}
+        <div class="field"><label class="field__label" for="review-remarks">Recommending Officer’s Remarks</label><textarea class="textarea" id="review-remarks" name="comments" maxlength="1000">${esc(draft?.comments ?? rec?.comments)}</textarea>${errSlot('comments')}</div>
+        ${sheetFoot(ready ? 'Submit Recommendation' : 'Save Draft')}`, (fd, form) => {
         if (!currentReview(p, form)) return false;
         const status = fd.get('status');
-        if (!['Recommended', 'Not recommended'].includes(status)) return fieldError(form, 'status', 'Choose a recommendation.');
         const comments = String(fd.get('comments') || '').trim();
+        const number = fd.get('number');
+        if (!ready) {
+          if (!expat && number !== '' && (!integerCount(number) || Number(number) > limit))
+            return fieldError(form, 'number', `Enter a whole number within the ${plural(limit, 'unfilled position')}.`);
+          savePapdReviewDraft(p, 'recommendation', { status, comments, number });
+          return;
+        }
+        if (!['Recommended', 'Not recommended'].includes(status)) return fieldError(form, 'status', 'Choose a recommendation.');
         if (!comments) return fieldError(form, 'comments', 'Enter your remarks.');
-        const value = status === 'Not recommended' ? 0 : expat ? (rec?.number || limit) : fd.get('number');
+        const value = status === 'Not recommended' ? 0 : expat ? (rec?.number || limit) : number;
         if (!integerCount(value) || Number(value) > limit || (status === 'Recommended' && !Number(value)))
           return fieldError(form, expat ? 'status' : 'number', `Enter a recommendation within the ${plural(limit, 'unfilled position')}.`);
         savePapdRecommendation(p, status, Number(value), comments);
@@ -3069,18 +3090,29 @@
     },
     'papd-review-endorse': (el) => {
       const p = papdById(el.dataset.id);
-      if (!canEditPapdReview(p) || !p.recommendation || (p.hiring === 'Expatriate' ? !expatResult(p.expatAssessment?.scores) : !fwReady(p))) return;
-      const limit = recommendationLimit(p);
+      if (!canEditPapdReview(p)) return;
+      const ready = papdReviewReady(p);
       const rec = p.recommendation;
-      const notRecommended = rec.status === 'Not recommended';
+      const canSubmit = ready && !!rec;
+      const draft = p.endorsementDraft;
+      const limit = recommendationLimit(p);
+      const notRecommended = rec?.status === 'Not recommended';
+      const prerequisite = ready ? 'Submit the recommendation' : `Save ${papdReviewPrerequisite(p)}${rec ? '' : ' and submit the recommendation'}`;
       openSheet(`${sheetHead('Endorsement', p.id)}${errSlot('review')}
-        ${selectField('status', 'Endorsement Status', [['', 'Select status…'], 'Supported', 'Not Supported'], p.endorsementReview?.status || '')}
-        ${inp('number', 'Number of Positions Recommended', rec.number, 'number', `min="0" max="${limit}" step="1"${notRecommended ? ' disabled' : ''}`)}
-        ${sheetFoot('Submit Endorsement')}`, (fd, form) => {
+        ${canSubmit ? '' : `<p class="sub">${prerequisite} before submitting. You can save your edits as a draft now.</p>`}
+        ${selectField('status', 'Endorsement Status', [['', 'Select status…'], 'Supported', 'Not Supported'], draft?.status ?? p.endorsementReview?.status ?? '')}
+        ${inp('number', 'Number of Positions Recommended', notRecommended ? 0 : draft?.number ?? rec?.number ?? '', 'number', `min="0" max="${limit}" step="1"${notRecommended ? ' disabled' : ''}`)}
+        ${sheetFoot(canSubmit ? 'Submit Endorsement' : 'Save Draft')}`, (fd, form) => {
         if (!currentReview(p, form)) return false;
         const status = fd.get('status');
-        if (!['Supported', 'Not Supported'].includes(status)) return fieldError(form, 'status', 'Choose an endorsement status.');
         const value = notRecommended ? 0 : fd.get('number');
+        if (!canSubmit) {
+          if (value !== '' && (!integerCount(value) || Number(value) > limit))
+            return fieldError(form, 'number', `Enter a whole number within the ${plural(limit, 'unfilled position')}.`);
+          savePapdReviewDraft(p, 'endorsement', { status, number: value });
+          return;
+        }
+        if (!['Supported', 'Not Supported'].includes(status)) return fieldError(form, 'status', 'Choose an endorsement status.');
         if (!integerCount(value) || Number(value) > limit || (!notRecommended && !Number(value)))
           return fieldError(form, 'number', `Enter a whole number within the ${plural(limit, 'unfilled position')}.`);
         const number = Number(value);
@@ -3088,6 +3120,7 @@
         const at = nowISO();
         if (number !== rec.number) Object.assign(rec, { number, status: number < p.posts ? 'Recommended with fewer posts' : 'Recommended', at });
         p.endorsementReview = { status, number: status === 'Supported' ? number : 0, by: session.user, at };
+        delete p.endorsementDraft;
         p.history.unshift({ at, by: me().name, text: `Endorsement submitted for PAPD Admin review: ${status}.` });
         addAlert('farah', 'papd', 'form', 'Endorsement submitted for review', `${p.id} · ${p.title}`, `#/papd/${p.id}/decision`, 'PAPD');
         save(); toast('Endorsement submitted for PAPD Admin review.');
@@ -4011,7 +4044,7 @@
   let lastSheet = null;
   function auditSheet() {
     if (!lastSheet || !session || !me()) return;
-    const name = lastSheet.act in AUDIT_NAME ? AUDIT_NAME[lastSheet.act] : lastSheet.act.replace(/-/g, ' ').replace(/^./, (s) => s.toUpperCase());
+    const name = lastSheet.auditName ?? (lastSheet.act in AUDIT_NAME ? AUDIT_NAME[lastSheet.act] : lastSheet.act.replace(/-/g, ' ').replace(/^./, (s) => s.toUpperCase()));
     if (name) db.audit.unshift({ id: `au${Date.now()}${Math.random().toString(36).slice(2, 5)}`, dept: session.dept, at: nowISO(), user: me().name, role: access().roleLabel, action: name, record: lastSheet.id || '—', state: stateOfRecord(lastSheet.id) });
     lastSheet = null; save();
   }
