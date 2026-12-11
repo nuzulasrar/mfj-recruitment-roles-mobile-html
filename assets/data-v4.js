@@ -88,6 +88,13 @@
     changed = addPapdSample(db, 'Foreign worker', false) || changed;
     changed = addPapdSample(db, 'Foreign worker', true) || changed;
     changed = addPapdSample(db, 'Expatriate', true) || changed;
+    for (const id of ['PAPD-DEMO-BAT', 'PAPD-DEMO-BAT-P5']) {
+      const row = db.papd.find((p) => p.id === id && p.demoFixture);
+      if (row && !row.workforce) {
+        row.workforce = { local: 45, foreign: 18, sample: true };
+        changed = true;
+      }
+    }
     return changed;
   };
 

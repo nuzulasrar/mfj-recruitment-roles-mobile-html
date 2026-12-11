@@ -88,3 +88,21 @@ All web roles are here, with the same rules in the mobile design. The PAPD Admin
 | `assets/app.js` | Screens, rules and actions |
 | `assets/vendor/qrcode.min.js` | QR code library ([node-qrcode](https://github.com/soldair/node-qrcode) 1.5.4, MIT), bundled for browsers |
 | `assets/fonts/` | Plus Jakarta Sans (SIL Open Font License, see `OFL.txt`) |
+
+
+## Mobile parity review branch
+
+- Open **Profile → My Permissions** for the role's desktop CRUD reference. It is informational only.
+- In the **PAPD** Work Basket, Admin cards show endorsement details. Foreign Worker demos show labelled workforce samples; Expatriate cases show recorded assessment and decision fields.
+- **Profile Referral → Add Referral** supports source, search, education, and multi-select. Candidate editing can fill blank fields from a text-based PDF without uploading it elsewhere.
+- Under **Reports → Overview or MySTEP → Desktop Report Reference**, fixed reference tables have their own CSV downloads and remain separate from filtered mobile case totals.
+- Open **retrenchment.html** separately for the Retrenchment Records demo. It is intentionally not a role-controlled application route.
+
+
+### Additional mobile screens
+
+- **PAPD case → Processing Time:** stage, responsible officer, elapsed working days and review target.
+- **PAPD Admin Home → Reports:** choose a past or current month, review completed stages, and download case, officer or stage CSVs.
+- **Special Referrals → Open a person → Intervention Details:** consolidated activity and demo invitation log.
+- **HOR endorsement:** Digital Form, Attachments and Action History; prototype attachments remain filename-only.
+- **Recruitment Home → More → Reports:** Overview has Summary, Status & Source and Occupation & Salary views. State Achievement has a detailed mobile case table and a separately labelled fixed desktop reference.

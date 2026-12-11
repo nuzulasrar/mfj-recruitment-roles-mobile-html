@@ -908,3 +908,13 @@ button.seg[aria-pressed='true'] { outline: 2px solid var(--navy); outline-offset
 .parity-cv-image { object-fit: contain; max-block-size: 52dvh; }
 #match-results > * + * { margin-block-start: 10px; }
 .tabs a[aria-current="page"] { color: var(--navy); border-block-end-color: currentColor; }
+
+/* Mobile desktop-parity screens */
+.parity-table-wrap { overflow-x: auto; max-inline-size: 100%; margin-block: 8px; }
+.parity-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.parity-table th, .parity-table td { padding: .5rem .65rem; border-block-end: 1px solid #dee5f1; text-align: start; }
+.parity-table thead { background: #edf2fb; }
+.parity-table tbody th { font-weight: 500; }
+.parity-radios { border: 0; padding: 0; margin: 0; }
+.parity-radios .radios { flex-wrap: wrap; }
+.parity-radios input { accent-color: #2156a9; }

@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Retrenchment · MYFutureJobs</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #fff;
+      --border: #e6eaf0;
+      --border-strong: #d3dae4;
+      --text: #1f2937;
+      --heading: #2a3a5c;
+      --muted: #5b6577;
+      --table-head: #f1f4f9;
+      --blue: #1f4e9c;
+      --blue-soft: #eaf1fc;
+      --orange: #e8692e;
+      --red: #d9553f;
+      --red-dark: #bc4330;
+      --red-soft: #fde8e5;
+      --green: #2d7a46;
+      --green-soft: #e4f4e9;
+      --grey-soft: #eef0f4;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 2px #10182808;
+      color-scheme: light;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { min-block-size: 100dvh; margin: 0; }
+    h1, h2, h3 { color: var(--heading); text-wrap: balance; margin: 0; line-height: 1.2; }
+    p { text-wrap: pretty; margin: 0; }
+    a { color: var(--blue); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .muted { color: var(--muted); }
+    .small { font-size: .85rem; }
+
+    /* Shell layout matching index.html#/app/cases */
+    .shell {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-block-size: 100dvh;
+    }
+    .topbar {
+      z-index: 5;
+      position: sticky;
+      inset-block-start: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      min-block-size: 64px;
+      padding: .6rem 2rem .6rem 2.75rem;
+      background: var(--surface);
+      border-block-end: 1px solid var(--border);
+    }
+    .brand { display: grid; line-height: 1.05; text-decoration: none; }
+    .brand__logo { letter-spacing: -.02em; font-size: 1.2rem; font-weight: 800; }
+    .brand__my { color: var(--orange); }
+    .brand__jobs { color: var(--blue); }
+    .brand__sub { color: var(--heading); justify-self: end; font-size: .68rem; font-weight: 500; }
+
+    .topbar__right { display: flex; align-items: center; gap: 1.5rem; font-size: .85rem; }
+    .bell { position: relative; display: inline-grid; background: none; border: 0; padding: 4px; cursor: pointer; border-radius: 6px; }
+    .bell:hover { background: var(--grey-soft); }
+    .bell svg { fill: #6b7486; block-size: 20px; inline-size: 20px; }
+    .bell__dot {
+      position: absolute;
+      inset-block-start: 2px;
+      inset-inline-end: 2px;
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      outline: 2px solid var(--surface);
+    }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      min-block-size: 36px;
+      padding: .25rem .5rem;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .user-chip:hover { background: var(--grey-soft); }
+    .user-chip svg { fill: none; inline-size: 20px; block-size: 20px; stroke: var(--blue); stroke-width: 1.6px; }
+    .user-chip .chev { inline-size: 16px; block-size: 16px; stroke: var(--muted); stroke-width: 2px; }
+
+    .user-menu {
+      position: fixed;
+      inset: 58px 1.5rem auto auto;
+      inline-size: 250px;
+      margin: 0;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font-size: .85rem;
+      box-shadow: 0 12px 32px #10182824;
+    }
+    .user-menu:popover-open { display: grid; gap: .35rem; }
+    .user-menu__name { color: var(--heading); font-weight: 700; }
+    .user-menu__role { color: var(--muted); }
+    .user-menu__scope {
+      margin-block: .4rem .6rem;
+      padding: .4rem .6rem;
+      border-radius: var(--radius-sm);
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 500;
+    }
+
+    .shell__body {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-block-size: 0;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-block-start: .75rem;
+      padding: 1.25rem .85rem;
+      background: var(--surface);
+      border-start-end-radius: 4px;
+    }
+    .sidebar__card {
+      position: sticky;
+      inset-block-start: calc(64px + 1.25rem);
+      display: grid;
+      gap: .35rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .sidebar a {
+      display: block;
+      padding: .7rem .85rem;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: .9rem;
+      text-decoration: none;
+    }
+    .sidebar a:hover { background: var(--grey-soft); }
+    .sidebar a.active { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+
+    .content {
+      display: grid;
+      align-content: start;
+      gap: 1.25rem;
+      min-inline-size: 0;
+      padding: 1.75rem 2rem 3rem;
+    }
+
+    /* Page header */
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+    .page-head h1 {
+      letter-spacing: -.01em;
+      margin-block-end: .45rem;
+      font-size: 2rem;
+      font-weight: 700;
+    }
+    .page-head p { color: var(--muted); font-size: .92rem; }
+    .page-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+    /* Cards & Filters */
+    .card {
+      display: grid;
+      gap: .9rem;
+      padding: 1.25rem 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .card__head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .card__head h2 {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+    .filters .grow { flex: 280px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: .4rem;
+      min-block-size: 40px;
+      padding: .5rem 1.4rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-size: .88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn--sm { min-block-size: 34px; padding: .35rem .85rem; font-size: .85rem; }
+    .btn--primary { background: var(--red); color: #fff; }
+    .btn--primary:hover { background: var(--red-dark); }
+    .btn--ghost { background: var(--surface); color: var(--blue); border-color: var(--border); }
+    .btn--ghost:hover { border-color: var(--blue); background: #f8faff; }
+    .btn--block { inline-size: 100%; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: .2rem .65rem;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: .75rem;
+      font-weight: 600;
+    }
+
+    /* Fields */
+    .field { display: grid; gap: .35rem; }
+    .field__label { color: var(--heading); font-size: .8rem; font-weight: 600; }
+    .field input[type="text"],
+    .field input[type="search"],
+    .field input[type="date"],
+    .field input[type="file"],
+    .field select {
+      inline-size: 100%;
+      min-block-size: 40px;
+      padding: .45rem .75rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: .9rem;
+    }
+    .field input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px #1f4e9c1a; }
+    .field__hint { color: var(--muted); font-size: .78rem; }
+    .field__error { color: var(--red-dark); font-size: .8rem; font-weight: 500; }
+
+    /* Table matching index.html#/app/cases */
+    .table-wrap { border-radius: 8px; overflow-x: auto; }
+    .table {
+      inline-size: 100%;
+      min-inline-size: 640px;
+      border-collapse: collapse;
+      font-size: .88rem;
+    }
+    .table thead th {
+      background: var(--table-head);
+      color: var(--heading);
+      text-align: start;
+      white-space: nowrap;
+      padding: .75rem .9rem;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+    .table thead th:has(> .sort-btn) { padding: 0; }
+    .table thead th:first-child { border-start-start-radius: 8px; border-end-start-radius: 8px; }
+    .table thead th:last-child { border-start-end-radius: 8px; border-end-end-radius: 8px; }
+    .sort-btn {
+      display: flex;
+      align-items: center;
+      gap: .35rem;
+      inline-size: 100%;
+      min-block-size: 40px;
+      padding: .75rem .9rem;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: .78rem;
+      font-weight: 600;
+      text-align: start;
+      cursor: pointer;
+    }
+    .sort-btn:hover { color: var(--blue); }
+    .sort-icon { flex: none; inline-size: 8px; block-size: 12px; }
+    .sort-icon path { fill: #b8c0cc; }
+    th[aria-sort="ascending"] .sort-icon .up,
+    th[aria-sort="descending"] .sort-icon .down { fill: var(--blue); }
+
+    .table td {
+      padding: .95rem .9rem;
+      border-block-end: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .table tbody tr:hover { background: #f6f9ff; }
+    .table .empty { text-align: center; color: var(--muted); padding: 1.75rem; }
+
+    .attach-link {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .28rem .65rem;
+      border-radius: var(--radius-sm);
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: .82rem;
+      font-weight: 500;
+      text-decoration: none;
+    }
+    .attach-link:hover { background: #dce7fa; text-decoration: underline; }
+    .attach-link svg { inline-size: 15px; block-size: 15px; flex: none; }
+
+    /* Modal (<dialog>) */
+    dialog.modal {
+      inline-size: min(520px, calc(100vw - 2rem));
+      max-block-size: calc(100dvh - 3rem);
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 24px 60px #10182838;
+      overflow: hidden;
+    }
+    dialog.modal::backdrop { background: rgb(15 23 42 / .45); backdrop-filter: blur(2px); }
+    .modal__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.15rem 1.4rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .modal__head h2 { font-size: 1.15rem; font-weight: 700; }
+    .modal__sub { color: var(--muted); font-size: .84rem; margin-block-start: .2rem; }
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      inline-size: 34px;
+      block-size: 34px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--grey-soft); color: var(--heading); }
+    .modal__body { display: grid; gap: 1rem; padding: 1.25rem 1.4rem; overflow-y: auto; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .9rem; }
+    .modal__foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: .6rem;
+      padding: 1rem 1.4rem;
+      border-block-start: 1px solid var(--border);
+      background: #fafbfd;
+    }
+    .current-file {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      padding: .5rem .75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: .84rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      inset-block-end: 1.25rem;
+      inset-inline-end: 1.5rem;
+      z-index: 50;
+      padding: .7rem 1.1rem;
+      border-radius: 8px;
+      background: var(--heading);
+      color: #fff;
+      font-size: .86rem;
+      font-weight: 500;
+      box-shadow: 0 10px 28px #10182838;
+    }
+
+    @media (max-width: 820px) {
+      .shell__body { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .sidebar__card { position: static; }
+      .topbar { padding-inline: 1rem; }
+      .content { padding: 1.25rem 1rem 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#retrenchment" aria-label="MYFutureJobs">
+        <span class="brand__logo"><span class="brand__my">MYFuture</span><span class="brand__jobs">Jobs</span></span>
+        <span class="brand__sub">Recruitment</span>
+      </a>
+      <div class="topbar__right">
+        <button type="button" class="bell" aria-label="Notifications" id="bell-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+          <span class="bell__dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="user-chip" popovertarget="user-menu" aria-label="Account menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          <span>Ahmad Faiz bin Rahman</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="user-menu" class="user-menu" popover>
+      <p class="user-menu__name">Ahmad Faiz bin Rahman</p>
+      <p class="user-menu__role">Recruitment Officer (RE)</p>
+      <p class="user-menu__scope">Temporary Demo · Retrenchment</p>
+      <button type="button" class="btn btn--ghost btn--sm btn--block" id="reset-demo-btn">Reset demo data</button>
+    </div>
+
+    <div class="shell__body">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <ul class="sidebar__card">
+          <li><a href="#retrenchment" class="active" aria-current="page">Retrenchment</a></li>
+        </ul>
+      </aside>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1>Retrenchment</h1>
+            <p>Standalone demo. Use sample records and attachments only.</p><a href="index.html">Back to Recruitment &amp; PAPD</a>
+          </div>
+          <div class="page-head__actions">
+            <button type="button" class="btn btn--primary" id="add-btn">Add</button>
+          </div>
+        </div>
+
+        <div class="card filters">
+          <label class="field grow">
+            <span class="field__label">Search</span>
+            <input type="search" id="search-input" placeholder="Company name or attachment filename" maxlength="150" autocomplete="off" />
+          </label>
+          <button type="button" class="btn btn--ghost btn--sm" id="clear-search-btn" hidden>Clear</button>
+        </div>
+
+        <section class="card" aria-labelledby="table-heading">
+          <div class="card__head">
+            <h2 id="table-heading">Retrenchment Records <span class="pill" id="record-count">0</span></h2>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th aria-sort="none"><button type="button" class="sort-btn" data-sort="company">Company Name <svg class="sort-icon" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="down" d="M4 12 0 7h8z"/></svg></button></th>
+                  <th aria-sort="none"><button type="button" class="sort-btn" data-sort="retrenchmentDate">Retrenchment Date <svg class="sort-icon" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="down" d="M4 12 0 7h8z"/></svg></button></th>
+                  <th aria-sort="descending"><button type="button" class="sort-btn" data-sort="submittedDate">Submitted Date <svg class="sort-icon" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="down" d="M4 12 0 7h8z"/></svg></button></th>
+                  <th aria-sort="none"><button type="button" class="sort-btn" data-sort="attachment">Attachment <svg class="sort-icon" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="down" d="M4 12 0 7h8z"/></svg></button></th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+          <p class="muted small">Temporary standalone demo screen. Changes are saved in this browser.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <dialog id="record-modal" class="modal" aria-labelledby="modal-title">
+    <form id="record-form" novalidate>
+      <div class="modal__head">
+        <div>
+          <h2 id="modal-title">Add Retrenchment Record</h2>
+          <p class="modal__sub" id="modal-sub">Enter the company retrenchment details and attach the supporting document.</p>
+        </div>
+        <button type="button" class="icon-btn" id="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div class="modal__body">
+        <div class="field">
+          <label class="field__label" for="f-company">Company Name</label>
+          <input type="text" id="f-company" name="company" placeholder="e.g. Syarikat Kilang Precision Sdn Bhd" maxlength="160" required />
+          <p class="field__error" id="err-company" hidden></p>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field__label" for="f-retrench-date">Retrenchment Date</label>
+            <input type="date" id="f-retrench-date" name="retrenchmentDate" required />
+            <p class="field__error" id="err-retrench-date" hidden></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="f-submitted-date">Submitted Date</label>
+            <input type="date" id="f-submitted-date" name="submittedDate" required />
+            <p class="field__error" id="err-submitted-date" hidden></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="f-attachment">Attachment</label>
+          <div class="current-file" id="current-file-wrap" hidden>
+            <span id="current-file-name"></span>
+            <span class="muted small">Current file</span>
+          </div>
+          <input type="file" id="f-attachment" name="attachmentFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" />
+          <input type="text" id="f-attachment-name" name="attachmentName" placeholder="Or type filename, e.g. lampiran1.pdf" maxlength="120" />
+          <p class="field__hint">Upload a file (e.g. PDF) or enter a document filename such as <code>lampiran1.pdf</code>.</p>
+          <p class="field__error" id="err-attachment" hidden></p>
+        </div>
+      </div>
+      <div class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="modal-cancel">Cancel</button>
+        <button type="submit" class="btn btn--primary" id="modal-submit">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'mfj-retrenchment-demo-v1';
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      const SEED = [
+        { id: 'RET-001', company: 'Syarikat Kilang Precision Sdn Bhd', retrenchmentDate: '2026-12-15', submittedDate: '2026-11-28', attachment: 'lampiran1.pdf', fileDataUrl: '' },
+        { id: 'RET-002', company: 'Pelabuhan Logistik Berhad', retrenchmentDate: '2026-12-31', submittedDate: '2026-11-25', attachment: 'lampiran2_senarai_pekerja.pdf', fileDataUrl: '' },
+        { id: 'RET-003', company: 'MegaTech Electronics (M) Sdn Bhd', retrenchmentDate: '2027-01-10', submittedDate: '2026-11-20', attachment: 'borang_pk_megatech.pdf', fileDataUrl: '' },
+        { id: 'RET-004', company: 'Harmoni Retail Holdings Sdn Bhd', retrenchmentDate: '2026-12-20', submittedDate: '2026-11-18', attachment: 'lampiran_retrenchment_harmoni.pdf', fileDataUrl: '' },
+        { id: 'RET-005', company: 'Kejuruteraan Utara Sdn Bhd', retrenchmentDate: '2027-01-31', submittedDate: '2026-11-12', attachment: 'notis_pemberhentian_2026.pdf', fileDataUrl: '' },
+      ];
+
+      let records = loadRecords();
+      let searchQuery = '';
+      let sortState = { key: 'submittedDate', dir: 'descending' };
+      let editingId = null;
+      let pendingFileDataUrl = '';
+
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch { /* ignore */ }
+        return SEED.map((r) => ({ ...r }));
+      }
+
+      function saveRecords() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch { /* ignore quota */ }
+      }
+
+      const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+      function fmtDate(iso) {
+        if (!iso) return '—';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        const y = Number(parts[0]);
+        const m = Number(parts[1]) - 1;
+        const day = Number(parts[2]);
+        return `${day} ${MONTHS[m] || ''} ${y}`;
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function showToast(msg) {
+        document.querySelector('.toast')?.remove();
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.setAttribute('role', 'status');
+        t.textContent = msg;
+        document.body.append(t);
+        setTimeout(() => t.remove(), 3000);
+      }
+
+      function downloadAttachment(rec) {
+        if (rec.fileDataUrl) {
+          const a = document.createElement('a');
+          a.href = rec.fileDataUrl;
+          a.download = rec.attachment || 'attachment.pdf';
+          document.body.append(a);
+          a.click();
+          a.remove();
+          return;
+        }
+        const sampleText = `MYFutureJobs Temporary Demo Attachment\n\nFile: ${rec.attachment}\nCompany: ${rec.company}\nRetrenchment Date: ${fmtDate(rec.retrenchmentDate)}\nSubmitted Date: ${fmtDate(rec.submittedDate)}\n`;
+        const url = URL.createObjectURL(new Blob([sampleText], { type: 'text/plain;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = rec.attachment || 'lampiran1.pdf';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${rec.attachment}`);
+      }
+
+      function renderTable() {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = records.filter((r) => !q || r.company.toLowerCase().includes(q) || r.attachment.toLowerCase().includes(q));
+        const dir = sortState.dir === 'ascending' ? 1 : -1;
+        filtered.sort((a, b) => String(a[sortState.key] || '').localeCompare(String(b[sortState.key] || ''), undefined, { numeric: true, sensitivity: 'base' }) * dir);
+
+        document.getElementById('record-count').textContent = filtered.length;
+        document.getElementById('clear-search-btn').hidden = !searchQuery;
+
+        document.querySelectorAll('th[aria-sort]').forEach((th) => {
+          const btn = th.querySelector('.sort-btn');
+          th.setAttribute('aria-sort', btn && btn.dataset.sort === sortState.key ? sortState.dir : 'none');
+        });
+
+        const tbody = document.getElementById('table-body');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty">No retrenchment records match your search.</td></tr>';
+          return;
+        }
+
+        const fileIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+
+        tbody.innerHTML = filtered.map((r) => `
+          <tr>
+            <td><strong>${esc(r.company)}</strong></td>
+            <td>${esc(fmtDate(r.retrenchmentDate))}</td>
+            <td>${esc(fmtDate(r.submittedDate))}</td>
+            <td>
+              <a href="#download" class="attach-link" data-download="${esc(r.id)}">${fileIcon}<span>${esc(r.attachment)}</span></a>
+            </td>
+            <td>
+              <button type="button" class="btn btn--ghost btn--sm" data-edit="${esc(r.id)}">Edit</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Modal logic
+      const modal = document.getElementById('record-modal');
+      const form = document.getElementById('record-form');
+      const fCompany = document.getElementById('f-company');
+      const fRetrench = document.getElementById('f-retrench-date');
+      const fSubmitted = document.getElementById('f-submitted-date');
+      const fFile = document.getElementById('f-attachment');
+      const fFileName = document.getElementById('f-attachment-name');
+      const currentWrap = document.getElementById('current-file-wrap');
+      const currentName = document.getElementById('current-file-name');
+
+      function clearErrors() {
+        ['err-company', 'err-retrench-date', 'err-submitted-date', 'err-attachment'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.textContent = '';
+          el.hidden = true;
+        });
+      }
+
+      function setError(id, msg) {
+        const el = document.getElementById(id);
+        el.textContent = msg;
+        el.hidden = false;
+      }
+
+      function openModal(rec = null) {
+        clearErrors();
+        form.reset();
+        pendingFileDataUrl = rec?.fileDataUrl || '';
+        editingId = rec ? rec.id : null;
+
+        document.getElementById('modal-title').textContent = rec ? 'Edit Retrenchment Record' : 'Add Retrenchment Record';
+        document.getElementById('modal-sub').textContent = rec
+          ? `Update details for ${rec.company}.`
+          : 'Enter the company retrenchment details and attach the supporting document.';
+        document.getElementById('modal-submit').textContent = rec ? 'Save' : 'Add';
+
+        fCompany.value = rec ? rec.company : '';
+        fRetrench.value = rec ? rec.retrenchmentDate : '';
+        fSubmitted.value = rec ? rec.submittedDate : todayISO();
+        fFileName.value = rec ? rec.attachment : '';
+
+        if (rec && rec.attachment) {
+          currentName.textContent = rec.attachment;
+          currentWrap.hidden = false;
+        } else {
+          currentWrap.hidden = true;
+        }
+
+        modal.showModal();
+        fCompany.focus();
+      }
+
+      fFile.addEventListener('change', () => {
+        const file = fFile.files?.[0];
+        if (!file) return;
+        fFileName.value = file.name;
+        const reader = new FileReader();
+        reader.onload = () => { pendingFileDataUrl = typeof reader.result === 'string' ? reader.result : ''; };
+        reader.readAsDataURL(file);
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearErrors();
+
+        const company = fCompany.value.trim();
+        const retrenchmentDate = fRetrench.value;
+        const submittedDate = fSubmitted.value;
+        const attachment = fFileName.value.trim();
+
+        let valid = true;
+        if (!company) { setError('err-company', 'Enter the company name.'); valid = false; }
+        if (!retrenchmentDate) { setError('err-retrench-date', 'Choose the retrenchment date.'); valid = false; }
+        if (!submittedDate) { setError('err-submitted-date', 'Choose the submitted date.'); valid = false; }
+        if (!attachment) { setError('err-attachment', 'Upload an attachment or enter a filename (e.g. lampiran1.pdf).'); valid = false; }
+        if (!valid) return;
+
+        if (editingId) {
+          const rec = records.find((r) => r.id === editingId);
+          if (rec) {
+            rec.company = company;
+            rec.retrenchmentDate = retrenchmentDate;
+            rec.submittedDate = submittedDate;
+            rec.attachment = attachment;
+            rec.fileDataUrl = pendingFileDataUrl;
+          }
+          showToast('Retrenchment record updated.');
+        } else {
+          const maxNum = Math.max(0, ...records.map((r) => Number(r.id.replace(/\D/g, '')) || 0));
+          records.unshift({
+            id: `RET-${String(maxNum + 1).padStart(3, '0')}`,
+            company,
+            retrenchmentDate,
+            submittedDate,
+            attachment,
+            fileDataUrl: pendingFileDataUrl,
+          });
+          showToast('Retrenchment record added.');
+        }
+
+        saveRecords();
+        modal.close();
+        renderTable();
+      });
+
+      document.getElementById('add-btn').addEventListener('click', () => openModal(null));
+      document.getElementById('modal-close').addEventListener('click', () => modal.close());
+      document.getElementById('modal-cancel').addEventListener('click', () => modal.close());
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderTable();
+      });
+      document.getElementById('clear-search-btn').addEventListener('click', () => {
+        searchQuery = '';
+        document.getElementById('search-input').value = '';
+        renderTable();
+      });
+
+      document.querySelectorAll('.sort-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.sort;
+          if (sortState.key === key) {
+            sortState.dir = sortState.dir === 'ascending' ? 'descending' : 'ascending';
+          } else {
+            sortState = { key, dir: 'ascending' };
+          }
+          renderTable();
+        });
+      });
+
+      document.getElementById('table-body').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const rec = records.find((r) => r.id === editBtn.dataset.edit);
+          if (rec) openModal(rec);
+          return;
+        }
+        const dl = e.target.closest('[data-download]');
+        if (dl) {
+          e.preventDefault();
+          const rec = records.find((r) => r.id === dl.dataset.download);
+          if (rec) downloadAttachment(rec);
+        }
+      });
+
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        records = SEED.map((r) => ({ ...r }));
+        saveRecords();
+        document.getElementById('user-menu')?.hidePopover?.();
+        renderTable();
+        showToast('Demo data reset.');
+      });
+
+      document.getElementById('bell-btn').addEventListener('click', () => {
+        showToast('No new notifications.');
+      });
+
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
