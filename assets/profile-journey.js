@@ -65,12 +65,12 @@ const journeyExamples = {
 
 // Sample activity for the seeded profile only. No case records are modified.
 const hairulDemoProfile = {
-  id: 'MFJ-DEMO-00402', registered: '2026-04-13', state: 'Selangor',
+  id: 'MFJ-DEMO-00402', registered: '2026-04-13', engagement: '2026-04-16', state: 'Selangor', complete: 94, score: 83,
   industry: 'Engineering and manufacturing',
   employment: { employer: 'Seri Reka Engineering (demo)', position: 'Mechanical Design Engineer', start: '2026-11-09', order: 'DEMO-402-03', score: 91, applied: '2026-10-20' },
   applications: [
-    ['2026-09-08', 'CAD Design Engineer', 'Rimba Precision (demo)', 'DEMO-402-01', 86, 'Shortlisted'],
-    ['2026-09-29', 'Product Design Engineer', 'Awan Components (demo)', 'DEMO-402-02', 79, 'Applied'],
+    ['2026-09-08', 'CAD Design Engineer', 'Rimba Precision (demo)', 86, 'Shortlisted'],
+    ['2026-09-29', 'Product Design Engineer', 'Awan Components (demo)', 79, 'Applied'],
   ],
   events: [
     ['2026-05-16', 'Career fair', 'Selangor Engineering Career Fair', 'Shah Alam'],
@@ -84,29 +84,76 @@ const hairulDemoProfile = {
   counselling: ['2026-09-24', 'Career planning for mechanical design roles', 'Reviewed CAD portfolio and interview preparation.'],
 };
 
-function buildMfjJourney(current, rows, canReadInterviews) {
-  const { record, match, job } = current;
-  const identity = record.mfjProfileId || record.id;
-  const example = Object.values(journeyExamples).find(item => item.name === record.name);
-  const original = rows.find(row => !row.record.mfjProfileId) || current;
-  const info = match.details || {};
-  const details = match.details || {};
+// Only identities present in the original demo receive programme history.
+// Each entry is shared by that person's referrals, never by name alone.
+function sampleLookup(seed) {
+  const samples = new Map();
+  const key = x => [x.name, x.email, /^0+$/.test(x.ic) ? '' : x.ic].join('|');
+  function register(x, job) {
+    if (!/^MYFutureJobs/i.test(x.source) || samples.has(key(x))) return;
+    const code = job ? job.id.slice(-3) + '-' + x.id : x.id;
+    const number = Number((x.id.startsWith('g') ? x.id : code).match(/\d+/)[0]);
+    let sample;
+    if (x.email === 'arif.zainal@example.my') sample = { ...journeyExamples.c1, orderPrefix:'72', score:86, experience:'7 years', salary:15000 };
+    else if (x.email === 'faizal.h@example.my') sample = { ...journeyExamples.c4, orderPrefix:'85', score:78 };
+    else if (x.email === 'hairul.n@example.my') sample = hairulDemoProfile;
+    else sample = sampleHistory(code, number, job?.title || x.summary, x.state || job?.state);
+    samples.set(key(x), sample);
+  }
+  for (const job of seed.cases) for (const x of job.candidates) register(x, job);
+  for (const x of seed.jobseekerRecords) register(x);
+  return x => samples.get(key(x));
+}
+
+function sampleHistory(code, n, title, state) {
+  const tracks = [
+    [/data|software|developer|network/i, 'Technology', 'Systems Analyst', 'Application Support Engineer', 'Cloud services fundamentals', 'SQL for reporting'],
+    [/warehouse|forklift|logistics/i, 'Logistics', 'Inventory Assistant', 'Dispatch Coordinator', 'Inventory control', 'Warehouse safety'],
+    [/production|quality|engineer/i, 'Manufacturing', 'Quality Technician', 'Production Coordinator', 'Quality inspection', 'Lean manufacturing'],
+    [/account|finance|banking/i, 'Financial services', 'Accounts Executive', 'Finance Analyst', 'Financial reporting', 'Spreadsheet analysis'],
+    [/sales|customer/i, 'Customer service', 'Client Advisor', 'Sales Executive', 'Customer communication', 'Managing service requests'],
+    [/security/i, 'Security services', 'Security Supervisor', 'Site Coordinator', 'Team supervision', 'Incident reporting'],
+    [/.*/, 'Business operations', 'Operations Executive', 'Project Coordinator', 'Project planning', 'Business communication'],
+  ];
+  const [, industry, role, alternative, course, workshop] = tracks.find(([pattern]) => pattern.test(title));
+  const day = String(3 + n % 16).padStart(2,'0');
+  return {
+    id: 'MFJ-DEMO-' + code.toUpperCase(), orderPrefix: 'DEMO-' + code + '-',
+    industry, state, complete: 85 + n % 15, score: 70 + n % 26,
+    registered: '2026-01-' + day, engagement: '2026-01-21',
+    events: [
+      ['2026-03-' + day, 'Career fair', state + ' Careers Fair', state],
+      ['2026-06-' + day, 'Workshop', 'Preparing for employer interviews', 'Online'],
+    ],
+    training: [['2026-04-' + day, course, '16 hours'], ['2026-07-' + day, workshop, '8 hours']],
+    counselling: ['2026-08-' + day, 'Career planning', 'Reviewed the CV and shortlisted roles in ' + industry.toLowerCase() + '.'],
+    applications: [
+      ['2026-08-24', role, 'Meridian Services', 81 + n % 14, 'Shortlisted'],
+      ['2026-07-23', alternative, 'Sentral Resources', 70 + n % 10, 'Not hired', '2026-07-30', 'The employer selected another applicant.'],
+      ['2026-06-22', role, 'Puncak Group', 76 + n % 15, 'Withdrawn'],
+    ],
+    previous: ['2025-12-19', alternative, 'Mutiara Services'],
+  };
+}
+
+function buildMfjJourney(current, rows, canReadInterviews, example) {
+  const { record, match } = current;
+  const original = rows.find(row => !row.record.mfjProfileId);
+  const info = { ...original?.match.details, ...match.details };
   const latestHire = rows.find(row => row.status === 'Successful');
   const started = latestHire?.record.employmentStart || (latestHire && latestHire === original && example?.start) || '';
-  const demo = original.job.id === 'RC-2026-000402' && original.record.id === 'c1' &&
-    original.record.name === 'Hairul Nizam bin Ali' ? hairulDemoProfile : null;
   const employment = started ? { employer: latestHire.employer, position: latestHire.job.title, start: started }
-    : !latestHire ? demo?.employment : null;
+    : !latestHire ? example?.employment : null;
   const profile = {
-    name: record.name, id: record.mfjId || info.mfjId || example?.id || demo?.id, demo: Boolean(demo),
-    registered: info.registeredAt || example?.registered || demo?.registered, active: info.accountStatus || (example || demo ? 'Active' : ''),
+    name: record.name, id: record.mfjId || info.mfjId || example?.id, demo: Boolean(example),
+    registered: info.registeredAt || example?.registered, active: info.accountStatus || (example ? 'Active' : ''),
     source: info.referralSource || (example ? 'Engagement Programme (TA001)' : match.source),
-    state: info.residentialState || info.state || example?.state || demo?.state, industry: info.preferredIndustry || example?.industry || demo?.industry,
-    education: record.education || info.education, experience: details.experience,
-    salary: Number(details.salary) > 0 ? or(Number(details.salary)) : null,
+    state: info.residentialState || info.state || example?.state, industry: info.preferredIndustry || example?.industry,
+    education: record.education || info.education, experience: info.experience, summary: info.summary,
+    salary: Number(info.salary) > 0 ? or(Number(info.salary)) : null,
     completeness: info.profileCompleteness ?? example?.complete ?? (record.profileComplete ? 100 : null),
     status: employment ? 'Employed – Job Changer' : latestHire ? 'Placement recorded' : example ? 'Seeking employment' : 'Not recorded',
-    since: employment?.start || (!latestHire && example?.registered), start: employment?.start,
+    since: employment?.start || (!latestHire && (info.registeredAt || example?.registered)), start: employment?.start,
     employer: employment?.employer, position: employment?.position,
   };
 
@@ -115,18 +162,22 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   const modules = { Event: [], 'Case Management': [], Talent: [], Training: [], Counselling: [], Employment: [], Documents: [] };
   const add = (section, date, title, status, extra = {}) => {
     const collection = groups[section] || modules[section];
-    collection.push({ key: section + '-' + collection.length, section, date, title, status, ...extra });
+    collection.push({ key: section + '-' + collection.length, section, date, title, status, demo: Boolean(example && !extra.ref), ...extra });
   };
   let eisStart, eisEnd, obStart, obEnd;
+  if (profile.registered) add('Talent', profile.registered, 'Jobseeker registration', profile.active || 'Registered', { note: profile.id, demo: !info.registeredAt });
   if (example) {
-    add('Talent', example.registered, 'Jobseeker registration', 'Active', { note: example.id });
+    if (example.previous) {
+      const [date, title, employer] = example.previous;
+      add('Employment', date, title, 'Employment ended', { employer, demo: true });
+    }
     add('Talent', example.engagement, 'Engagement programme', 'Enrolled', { note: 'TA001' });
     for (const [date, kind, name, venue] of example.events) add('Event', date, name, 'Attended', { kind, note: venue });
     for (const [date, name, duration] of example.training) add('Training', date, name, 'Completed', { note: duration });
     const [date, name, note] = example.counselling;
     add('Counselling', date, name, 'Completed', { note });
     const month = Number(example.registered.slice(5, 7));
-    const review = index => '2026-' + String(month + index).padStart(2, '0') + '-22';
+    const review = index => example.eisReviews?.[index] || '2026-' + String(month + index).padStart(2, '0') + '-22';
     for (let index = 0; index < 6; index++) {
       add('Case Management', review(index), 'EIS commitment ' + (index + 1) + ' of 6', 'Completed', { kind: 'EIS', note: 'Monthly job search review' });
     }
@@ -135,57 +186,44 @@ function buildMfjJourney(current, rows, canReadInterviews) {
     [obStart, obEnd] = [review(6), review(7)];
 
     example.applications.forEach(([applied, title, employer, score, status, interview, feedback], index) => {
-      const fields = { employer, score, order: 'JO-' + (example === journeyExamples.c1 ? '72' : '85') + String(index + 1).padStart(4, '0') };
-      add('Job Applications', applied, title, status, { ...fields, interview: canReadInterviews && interview, feedback: canReadInterviews ? feedback : '' });
+      const order = example === hairulDemoProfile ? 'DEMO-402-0' + (index + 1)
+        : 'JO-' + example.orderPrefix + String(index + 1).padStart(4, '0');
+      const fields = { employer, score, order };
+      add('Job Applications', applied, title, status, { ...fields, interview: canReadInterviews ? interview : '', feedback: canReadInterviews ? feedback : '' });
       add('Job Matches', applied, title, 'Applied', fields);
       if (interview && canReadInterviews) add('Interviews', interview, title, status, { ...fields, feedback, note: 'Employer interview' });
     });
   }
 
-  const demoPlacement = demo && !latestHire ? demo.employment : null;
-  if (demo) {
-    const sample = (section, date, title, status, extra = {}) => {
-      add(section, date, title, status, { ...extra, demo: true,
-        note: extra.note ? 'Demo record · ' + extra.note : 'Demo record' });
-    };
-    for (const [date, title, employer, order, score, status] of demo.applications) {
-      sample('Job Applications', date, title, status, { employer, order, score });
-      sample('Job Matches', date, title, 'Applied', { employer, order, score });
-    }
-    for (const [date, kind, title, venue] of demo.events) sample('Event', date, title, 'Attended', { kind, note: venue });
-    for (const [date, title, duration] of demo.training) sample('Training', date, title, 'Completed', { note: duration });
-    const [date, title, note] = demo.counselling;
-    sample('Counselling', date, title, 'Completed', { note });
-    demo.eisReviews.forEach((date, i) => {
-      sample('Case Management', date, 'EIS commitment ' + (i + 1) + ' of 6', 'Completed', { kind: 'EIS', note: 'Monthly job search review' });
-    });
-    [eisStart, eisEnd] = [demo.eisReviews[0], demo.eisReviews.at(-1)];
-    if (demoPlacement) {
-      const { employer, order, score, position, start, applied } = demoPlacement;
-      const fields = { employer, order, score };
-      sample('Job Applications', applied, position, 'Hired', fields);
-      sample('Job Matches', applied, position, 'Applied', fields);
-      sample('Placements', start, position, 'Successful', { ...fields, note: 'Separate sample job order; not this case' });
-      sample('Employment', start, position, 'Employed', fields);
-    }
+  const demoPlacement = !latestHire && example?.employment;
+  if (demoPlacement) {
+    const { employer, order, score, position, start, applied } = demoPlacement;
+    const fields = { employer, order, score };
+    add('Job Applications', applied, position, 'Hired', fields);
+    add('Job Matches', applied, position, 'Applied', fields);
+    add('Placements', start, position, 'Successful', { ...fields, note: 'Separate sample job order' });
+    add('Employment', start, position, 'Employed', fields);
   }
 
   for (const row of rows) {
-    const { job, record, employer, officer, status, interviews } = row;
+    const { job, record, employer, officer, status } = row;
+    const interviews = canReadInterviews ? row.interviews : [];
     const fields = { ref: row, employer, order: job.vacancyId, score: row.match.score };
     const last = interviews.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
     const outcome = last?.results?.[record.id];
-    const applied = record.applicationDate || (row === original && example?.applied);
-    const feedback = canReadInterviews && (record.employerFeedback || (row === original && outcome === 'Hired' && example?.feedback));
+    const applied = record.applicationDate || (row === original ? example?.applied : null);
+    const feedback = canReadInterviews ? record.employerFeedback || (row === original && outcome === 'Hired' ? example?.feedback : '') : '';
     if (applied) {
       const state = status === 'Successful' ? 'Hired' : status === 'Unsuccessful' ? 'Not hired' : last ? (last.date.slice(0, 10) < Ui() ? 'Interviewed' : 'Interview scheduled') : 'Referred';
       add('Job Applications', applied, job.title, state, { ...fields, interview: last?.date, feedback });
     }
     add('Job Matches', applied || row.date, job.title, 'Referred', fields);
-    add('Recruitment Referrals', row.date, job.title, status, { ...fields, note: officer });
+    add('Recruitment Referrals', row.date, job.title, status, { ...fields, officer, method: record.referralMethod,
+      resume: record.file, referralNote: record.referralNote, interview: last?.date, feedback });
     for (const item of interviews) {
       add('Interviews', item.date, job.title, item.results?.[record.id] || 'Result pending',
-        { ...fields, note: item.mode, feedback: item === last ? feedback : '' });
+        { ...fields, note: item.mode, proof: item.proof, resultsBy: item.resultsBy, feedback: item === last ? feedback : '' });
+      if (item.proof) add('Documents', item.date, item.proof, 'Recorded', { ...fields, kind: 'Interview proof', note: job.title });
     }
     if (status === 'Successful') {
       // A successful referral does not supply an employment start date.
@@ -202,11 +240,11 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   const first = rows.at(-1);
   const placementDate = started || demoPlacement?.start;
   const stages = [
-    { label: 'Registered', date: example?.engagement ? null : profile.registered,
-      caption: example?.engagement ? 'Engagement TA001 ' + F(example.engagement) : '', completed: Boolean(profile.registered) },
+    { label: 'Registered', date: profile.registered,
+      caption: example?.engagement ? '· Engagement TA001 ' + F(example.engagement) : '' },
     { label: 'EIS', date: eisStart, caption: eisEnd ? 'to ' + F(eisEnd) : '' },
     { label: 'OB Public', date: obStart, caption: obEnd ? 'to ' + F(obEnd) : '' },
-    { label: 'Counselling', date: example?.counselling[0] || demo?.counselling[0] },
+    { label: 'Counselling', date: example?.counselling[0] },
     { label: 'Referred', date: first?.date, caption: first?.date ? 'Recruitment' : '' },
     { label: 'Placement', date: placementDate, caption: !placementDate && (latestHire ? 'Start date pending' : 'No placement recorded') },
     { label: profile.status === 'Not recorded' ? 'Employment status' : profile.status,
@@ -262,11 +300,12 @@ function statusTag(status) {
 function profileDetails(p,record) {
   return `<div class="j-profile-details">
     <h3>Personal details</h3>
-    ${facts([['MFJ ID',p.id],['IC No.',record.ic && '••••••-••-'+record.ic.slice(-4)],['Registered on',p.registered&&F(p.registered)],['Account',p.active]])}
+    ${facts([['MFJ ID',p.id],['IC No.',record.ic && !/^0+$/.test(record.ic) && '••••••-••-'+record.ic.slice(-4)],['Registered on',p.registered&&F(p.registered)],['Account',p.active],['Phone',record.phone],['Email',record.email]])}
     ${p.completeness!=null?`<label class="j-progress">Profile completeness <b>${esc(p.completeness)}%</b><progress max="100" value="${esc(p.completeness)}"></progress></label>`:''}
     <h3>Employment</h3><p>${esc(p.status)}${p.since?' since '+esc(F(p.since)):''}</p>
     ${p.employer||p.position||p.start?facts([['Current employer',p.employer],['Current position',p.position],['Employment start date',p.start&&F(p.start)]]):''}
     <h3>Key information</h3>
+    ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
     ${facts([['Highest education',p.education],['Experience',p.experience],['Residential state',p.state],['Expected salary',p.salary],['Preferred industry',p.industry],['Referral source',p.source]])}
   </div>`;
 }
@@ -292,6 +331,10 @@ function render(model,current) {
     ['EIS Commitment',eis.filter(x=>x.status==='Completed').length+' / 6','Monthly reviews','Case Management','reviews','teal'],
     ['Counselling',c.Counselling.length,'Sessions attended','Counselling','talk','violet'],
     ['Placements',g.Placements.length,g.Placements.some(r=>r.demo)?'Demo placement':g.Placements.length && p.start?'Currently employed':'Successful referrals','Placements','work','orange'],
+    ...(g.Interviews ? [['Interviews',g.Interviews.length,'Interview records','Interviews','calendar','blue']] : []),
+    ['Employment',c.Employment.length,'Employment history','Employment','work','teal'],
+    ['Talent',c.Talent.length,'Registration and engagement','Talent','user','violet'],
+    ['OB Public',c['Case Management'].filter(x=>x.kind==='OB Public').length,'Follow-up records','OB Public','reviews','orange'],
   ];
   const names = p.name.trim().split(/\s+/);
   const initials = (names[0].slice(0,1)+(names.length>1?names.at(-1).slice(0,1):'')).toUpperCase();
@@ -322,7 +365,7 @@ function render(model,current) {
     <nav class="j-nav" aria-label="Journey sections">${tabs.map((name,i)=>`<button type="button" data-section="${i}" aria-pressed="${i===0}" aria-controls="j-panel-${i}">${name}</button>`).join('')}</nav>
     <section id="j-panel-0" class="j-panel">
       <div class="j-line"><h2 id="journey-overview" tabindex="-1">Journey at a Glance</h2>
-        <button type="button" data-journey-jump="All Activities">View all ${icon('next',16)}</button></div>
+        <button type="button" data-journey-jump="All Activities">View all (${model.all.length}) ${icon('next',16)}</button></div>
       ${p.demo?'<p class="sub">This profile includes sample activities.</p>':''}
       <div class="journey-metrics">${metrics.map(([name,count,note,key,glyph,tone])=>`
         <button type="button" data-journey-jump="${esc(key)}">
@@ -333,7 +376,7 @@ function render(model,current) {
     <section id="j-panel-1" class="j-panel" hidden>
       <div class="j-line"><h2>Journey Lifecycle</h2><span>${stages.length} stages</span></div>
       <ol class="journey-lifecycle">${stages.map((s,i)=>{
-        const pending=!s.date&&!s.completed&&!s.current;
+        const pending=!s.date&&!s.current;
         return `<li class="${pending?'is-pending':''}" ${s.current?'aria-current="step"':''}>
           <span class="j-marker">${icon(['user','reviews','users','talk','file','work','target'][i],19)}</span>
           <div><b>${esc(s.label)}</b><p>${esc([s.date&&F(s.date),s.caption].filter(Boolean).join(' ')||'Not recorded')}</p></div>
@@ -366,7 +409,8 @@ function activityCard(r) {
     <span class="j-meta"><span>${esc(r.section)}${r.demo?' · Demo':''}</span>${esc(r.date?F(r.date):'Undated')}</span>
     <span class="j-title"><strong>${esc(r.title)}</strong>${icon('next',18)}</span>
     ${r.employer||r.note?`<span class="j-sub">${esc(r.employer||r.note)}</span>`:''}
-    ${r.ref?`<span class="j-case">Case ${esc(r.ref.job.id)}</span>`:''}
+    ${r.order||r.ref?`<span class="j-case">${esc([r.order,r.ref&&'Case '+r.ref.job.id].filter(Boolean).join(' · '))}</span>`:''}
+    ${r.officer?`<span class="j-sub">Referral officer · ${esc(r.officer)}</span>`:''}
     <span class="j-record-foot">${statusTag(r.status)}${r.score!=null && ['Job Applications','Job Matches','Recruitment Referrals','Interviews'].includes(r.section)?`<b>${esc(r.score)}% · ${band(r.score)}</b>`:''}</span>
   </button>`;
 }
@@ -410,7 +454,7 @@ function bind(root, model, actions) {
     const active=filterNames.filter(name=>el(name).value).length;
     root.querySelector('[data-journey-active-filters]').textContent=active?' ('+active+')':'';
     const query=el('search').value.trim().toLowerCase(), from=el('from').value, to=el('to').value, invalid=from&&to&&from>to;
-    const filtered=invalid?[]:rows.filter(x=> (!query || [x.title,x.employer,x.order,x.kind,x.note,x.ref?.job.id,x.section,x.status,x.feedback].some(v=>String(v??'').toLowerCase().includes(query))) &&
+    const filtered=invalid?[]:rows.filter(x=> (!query || [x.title,x.employer,x.order,x.kind,x.note,x.ref?.job.id,x.section,x.status,x.feedback,x.officer,x.resume,x.referralNote,x.proof].some(v=>String(v??'').toLowerCase().includes(query))) &&
       (!el('kind').value||x.kind===el('kind').value) && (!el('status').value||x.status===el('status').value) &&
       (!el('score').value||band(x.score)===el('score').value) && (!from||x.date?.slice(0,10)>=from) && (!to||x.date?.slice(0,10)<=to));
     const sort=el('sort').value;
@@ -430,9 +474,10 @@ function bind(root, model, actions) {
   function select(value) {
     reset([...filterNames,'search']);
     const hasGroup=Object.hasOwn(model.groups,value);
-    el('category').value=hasGroup?'Recruitment':value;
+    el('category').value=hasGroup?'Recruitment':value==='OB Public'?'Case Management':value;
     el('group').value=hasGroup?value:'';
     if (value==='Case Management') el('kind').value='EIS';
+    if (value==='OB Public') el('kind').value='OB Public';
     filters(false);
     draw();
     showPage(2,true);
@@ -477,5 +522,5 @@ function bind(root, model, actions) {
   root.closest('#app').querySelector('[data-journey-export]').addEventListener('click',actions.export);
   draw();
 }
-window.MFJ_JOURNEY = { build:buildMfjJourney, header, footer, render, bind, facts, profileDetails, esc, band, format:F };
+window.MFJ_JOURNEY = { sampleLookup, build:buildMfjJourney, header, footer, render, bind, facts, profileDetails, esc, band, format:F };
 })();

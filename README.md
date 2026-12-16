@@ -37,6 +37,10 @@ A full run: as Siti, endorse **RC-2026-000412** (it becomes **PAPD-2026-00043**)
 
 Sign in as **Kamal bin Ariffin (Supervisor HQ)** and open **Work Basket → RC-2026-000412 → Profile Referral → Mohd Arif bin Zainal**. The mobile route is `#/case/RC-2026-000412/profiles/c1/journey`. The profile shows the same demo journey sections as desktop, using activity cards rather than a wide desktop table. Referral actions still respect the signed-in role and case scope. Programme history is sample data; new referrals are stored only in this demo browser.
 
+Every bundled MYFutureJobs referral has a journey. Try **RC-2026-000377 → Mohd Hafiz bin Kassim** to see how a single profile brings together multiple referrals within the signed-in officer's scope. **View profile** shows personal, employment and qualification details. **View all** opens the activity history, including recorded documents. Select an overview card to filter the history by activity.
+
+Sample programme activities are labelled in the app and CSV export. The app builds them from the original demo identities without writing them into saved cases. New candidates only show their recorded history. A successful referral with no recorded employment start date shows **Start date pending**.
+
 ## Version 2 content
 
 Added from PERKESO Report Card V2.5, as in the web demo's version 2:

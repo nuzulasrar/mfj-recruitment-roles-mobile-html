@@ -990,6 +990,7 @@ button.seg[aria-pressed='true'] { outline: 2px solid var(--navy); outline-offset
 .j-line button { gap:3px; min-height:44px; font-size:12px; font-weight:700; color:var(--blue); }
 .j-line>span,.j-results>span { color:var(--j-muted); font-size:12px; font-weight:600; }
 .journey-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.j-panel > .sub + .journey-metrics { margin-top:10px; }
 .journey-metrics button,.journey-lifecycle,.journey-record,.j-empty,#j-filter-box { border-radius:14px; background:white; border:1px solid #e0e7f3; padding:13px; box-shadow:0 2px 4px #12356504; }
 .journey-metrics button { display:flex; flex-direction:column; align-items:stretch; gap:3px; font-size:13px; line-height:1.4; font-weight:700; }
 .j-number { gap:10px; margin-bottom:6px; }

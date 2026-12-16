@@ -8,7 +8,9 @@
   const SESSION_KEY = 'mfj-recruitment-mobile-session';
 
   // ---------- State ----------
-  let db = alignJourneyDemo(loadDb());
+  const initialData = alignJourneyDemo(D.seed());
+  const journeySample = window.MFJ_JOURNEY.sampleLookup(initialData);
+  let db = alignJourneyDemo(loadDb(initialData));
   function alignJourneyDemo(data) {
     // Upgrade only the original bundled sample, not an edited candidate.
     const arif = data.cases.find(c=>c.id==='RC-2026-000412')?.candidates.find(x=>x.id==='c1' && x.name==='Mohd Arif bin Salleh' && x.ic==='900817105577' && x.email==='arif.s@example.my');
@@ -25,7 +27,7 @@
   let lastRoute = '';
   let requestedJourney = '';
 
-  function loadDb() {
+  function loadDb(fallback) {
     try {
       const raw = localStorage.getItem(DB_KEY);
       if (raw) {
@@ -36,7 +38,7 @@
         }
       }
     } catch { /* fall back to fresh data */ }
-    return D.seed();
+    return fallback || D.seed();
   }
   /** Settings the System Administrators change are applied to the shared rules every screen reads. */
   function applyConfig() {
@@ -171,7 +173,12 @@
       summary: mostly(3) ? `Previous work as ${c.title.toLowerCase()}.` : 'Previous work in a different line of duties.',
     };
     const j = personOf(x);
-    return j ? { experience: j.experience || made.experience, salary: j.salary, summary: j.summary || made.summary } : made;
+    const sample = journeySample(x);
+    return {
+      experience: x.experience || j?.experience || x.matchProfile?.experience || sample?.experience || made.experience,
+      salary: x.salary ?? x.expectedSalary ?? j?.salary ?? x.matchProfile?.salary ?? sample?.salary ?? made.salary,
+      summary: x.summary || j?.summary || x.matchProfile?.summary || made.summary,
+    };
   }
   const EDUCATION_RANK = { SPM: 1, Certificate: 2, STPM: 2, Diploma: 3, Degree: 4, "Bachelor's degree": 4, Master: 5, "Master's degree": 5, PhD: 6 };
   const FITS = ['Qualification', 'Experience', 'Occupation', 'Salary'];
@@ -1147,16 +1154,18 @@
       && (x === candidate || (x.mfjProfileId || job.id + ':' + x.id) === reference || registrationIdentity(x, candidate)))
       .map(x => {
         const match = referralMatchInfo(job, x);
-        const mapped = { ...x, profileComplete: x.profile === 'complete' };
-        match.details = x.name==='Mohd Arif bin Zainal' && job.id==='RC-2026-000412'
-          ? {experience:'7 years',salary:15000} : candidateProfile(job, x);
-        match.source = x.source;
+        const mapped = { ...x, profileComplete: x.profileComplete ?? x.profile === 'complete' };
+        const person = personOf(x);
+        const details = candidateProfile(job, x);
+        match.details = { ...x.matchProfile, ...person, ...x,
+          experience: details.experience, salary: details.salary };
+        match.source = person?.source || x.source;
         return { job: {...job, vacancyId:job.vac}, record:mapped, source:x, match, date:x.sentAt,
           status:referralOutcome(x), employer:job.employer, officer:officer(job.officer).name,
           interviews:job.interviews.filter(i=>i.candidates.includes(x.id)).map(i=>({...i,date:i.at})) };
       })).sort((a,b)=>b.date.localeCompare(a.date));
     const current=rows.find(row=>row.source===candidate);
-    const model=window.MFJ_JOURNEY.build(current, rows, true);
+    const model=window.MFJ_JOURNEY.build(current, rows, true, journeySample(candidate));
     pendingJourney={model,c,candidate,reference};
     const J=window.MFJ_JOURNEY;
     return layout({ top:J.header(back), body:J.render(model,current), footer:J.footer() });
@@ -1171,16 +1180,22 @@
       profile:()=>openSheet(sheetHead(model.profile.name,model.profile.demo?'Demo profile':'Jobseeker profile')+
         J.profileDetails(model.profile,pendingJourney.candidate)+close, null, {tall:true}),
       details:r=>{
-        const fields=[['Activity',r.title],['Type',r.kind||r.section],['Date',r.date&&J.format(r.date)],['Status',r.status],
-          ['Case',r.ref?.job.id],['Job order',r.order],['Employer',r.employer],['Match score',r.score!=null?r.score+'% · '+J.band(r.score):null],
-          ['Interview',r.interview&&J.format(r.interview)],['Employer feedback',r.feedback],['Details',r.note]];
-        openSheet(sheetHead('Journey Activity',model.profile.name)+J.facts(fields.filter(([,value])=>value))+
+        const displayDate = date => date && (date.includes('T') ? fmtDT(date) : J.format(date));
+        const fields=[['Activity',r.title],['Type',r.kind||r.section],['Date',displayDate(r.date)],['Status',r.status],
+          ['Case',r.ref?.job.id],['Case status',r.ref?.job.status],['Source',r.ref?.match.source],
+          ['Job order',r.order],['Employer',r.employer],['Match score',r.score!=null?r.score+'% · '+J.band(r.score):null],
+          ['Interview',displayDate(r.interview)],['Employer feedback',r.feedback],
+          ['Referral officer',r.officer],['Referral method',r.method],['Resume',r.resume],
+          ['Referral note',r.referralNote],['Interview proof',r.proof],['Results recorded by',r.resultsBy],['Details',r.note]];
+        openSheet(sheetHead('Journey Activity',esc(model.profile.name)+(r.demo?' · Sample activity':''))+J.facts(fields.filter(([,value])=>value))+
           (r.ref?`<a class="btn btn--soft btn--block" href="#/case/${encodeURIComponent(r.ref.job.id)}" data-act="close-sheet">Open recruitment case</a>`:'')+close);
       },
       copy:id=>openSheet(sheetHead('MFJ ID','Copy this ID')+`<p>${esc(id)}</p>`+close),
       export:()=>download('MFJ-journey-'+(model.profile.id||pendingJourney.candidate.id)+'.csv','text/csv',csvOf([
-        ['Jobseeker','MFJ ID','Category','Date','Activity','Case','Job order','Employer','Match score','Match tier','Status','Interview','Employer feedback','Details'],
-        ...model.all.map(r=>[model.profile.name,model.profile.id,r.section,r.date,r.title,r.ref?.job.id,r.order,r.employer,r.score,J.band(r.score),r.status,r.interview,r.feedback,r.note])
+        ['Jobseeker','MFJ ID','Category','Date','Activity','Case','Job order','Employer','Match score','Match tier','Status','Interview','Employer feedback','Details',
+          'Type','Case status','Source','Referral officer','Referral method','Resume','Referral note','Interview proof','Results recorded by','Sample activity'],
+        ...model.all.map(r=>[model.profile.name,model.profile.id,r.section,r.date,r.title,r.ref?.job.id,r.order,r.employer,r.score,J.band(r.score),r.status,r.interview,r.feedback,r.note,
+          r.kind,r.ref?.job.status,r.ref?.match.source,r.officer,r.method,r.resume,r.referralNote,r.proof,r.resultsBy,r.demo?'Yes':'No'])
       ]))
     });
   }
@@ -4045,9 +4060,7 @@
     const person = x.matchProfile || personOf(x);
     const scored = !x.cv && (mfjSource(x.source) || mfjSource(person?.source));
     const kind = scored ? 'MFJ' : person?.type === 'ob' || /assist.*ob/i.test(x.source) ? 'OB-LOE' : 'Candidate';
-    // Use the desktop sample score only for the original Network Technician referral.
-    const demoScore = c.id === 'RC-2026-000418' && x.id === 'c1' &&
-      x.name === 'Faizal bin Hassan' && x.email === 'faizal.h@example.my' ? 78 : undefined;
+    const demoScore = scored && !x.mfjProfileId && !x.jobseekerId ? journeySample(x)?.score : undefined;
     const persisted = Number(x.matchScore ?? person?.score ?? demoScore);
     const fits = matchFits(c, asMatchProfile(person || x, 'candidate'));
     const score = scored ? (Number.isFinite(persisted) ? persisted : fits.filter(Boolean).length * 25) : null;
@@ -4491,7 +4504,7 @@
       ACTIONS['focus-phone']();
     }
   });
-  window.addEventListener('storage', (e) => { if (e.key === DB_KEY) { db = loadDb(); applyConfig(); render(); } });
+  window.addEventListener('storage', (e) => { if (e.key === DB_KEY) { db = alignJourneyDemo(loadDb()); applyConfig(); render(); } });
 
   // ===================== Version 3: Employer, Supervisor (HQ) and the two System Administrators =====================
   // Roles the web demo has that the first mobile demo left out. Same rules as the web, in the mobile design.
