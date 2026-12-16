@@ -338,7 +338,6 @@ function header(back) {
     <button type="button" class="icon-btn" data-journey-export aria-label="Export Journey to CSV" title="Export Journey">${icon('download',21)}</button>
   </header>`;
 }
-const footer = () => `<button type="button" class="btn j-refer" data-act="journey-refer">${icon('plus')}Add Referral Case</button>`;
 function render(model,current) {
   const {profile:p, stages,groups:g,categories:c} = model;
   const scores = g['Job Matches'].map(row=>row.score).filter(Number.isFinite);
@@ -544,5 +543,5 @@ function bind(root, model, actions) {
   root.closest('#app').querySelector('[data-journey-export]').addEventListener('click',actions.export);
   draw();
 }
-window.MFJ_JOURNEY = { sampleLookup, build:buildMfjJourney, header, footer, render, bind, facts, profileDetails, esc, band, format:F };
+window.MFJ_JOURNEY = { sampleLookup, build:buildMfjJourney, header, render, bind, facts, profileDetails, esc, band, format:F };
 })();

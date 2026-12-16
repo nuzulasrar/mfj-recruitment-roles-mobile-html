@@ -1002,9 +1002,6 @@ button.seg[aria-pressed='true'] { outline: 2px solid var(--navy); outline-offset
 .j-violet { color:#7350c2; background:#f0eafe; }
 .j-orange { color:#ba561a; background:#fff0e3; }
 .journey-metrics small { font-size:11.5px; font-weight:500; color:var(--j-muted); }
-.footer:has(.j-refer) { padding:11px 16px calc(12px + env(safe-area-inset-bottom)); box-shadow:0 -3px 10px #29407005; }
-.footer .j-refer { background:#204fd8; font-weight:700; color:white; min-height:47px; border-radius:12px; }
-.j-refer:hover { background:#163eba; }
 .journey-lifecycle { margin:0; padding:18px 16px; list-style:none; }
 .journey-lifecycle li { display:flex; gap:14px; position:relative; }
 .journey-lifecycle li:not(:last-child) { padding-bottom:22px; }

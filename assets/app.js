@@ -1173,9 +1173,9 @@
       })).sort((a,b)=>b.date.localeCompare(a.date));
     const current=rows.find(row=>row.source===candidate);
     const model=window.MFJ_JOURNEY.build(current, rows, true, journeySample(candidate));
-    pendingJourney={model,c,candidate,reference};
+    pendingJourney={model,candidate};
     const J=window.MFJ_JOURNEY;
-    return layout({ top:J.header(back), body:J.render(model,current), footer:J.footer() });
+    return layout({ top:J.header(back), body:J.render(model,current) });
   }
   function mountJourney(app) {
     const root=app.querySelector('.profile-journey');
@@ -1206,34 +1206,6 @@
       ]))
     });
   }
-  function journeyRefer() {
-    if (!pendingJourney) return;
-    const {c,candidate,reference}=pendingJourney;
-    if (!canOpenCase(c) || !['ro','sup'].includes(role())) return;
-    const eligible=()=>recCases().filter(job=>job!==c && isHandling(job) && isOpen(job) && job.status!=='New' && !job.vacancyCancelled &&
-      availableReferralProfiles(job).some(x=>x.source==='mfj' && (x.mfjRef===reference || registrationIdentity(x.person,candidate))));
-    const options=eligible();
-    if (!options.length) {
-      openSheet(sheetHead('Add Referral Case','No other eligible job orders are available in your Work Basket.')+sheetCloseFoot());return;
-    }
-    openSheet(sheetHead('Add Referral Case',esc(candidate.name))+
-      selectField('journeyJob','Job order',[['','Select a job order'],...options.map(job=>[job.id,job.title+' · '+job.employer+' · '+job.id])],'')+
-      sheetFoot('Add Referral'),(fd,form)=>{
-      const job=eligible().find(x=>x.id===fd.get('journeyJob'));
-      if(!job)return fieldError(form,'journeyJob','Select an eligible job order.');
-      const listed=job.candidates.find(x=>!x.sentAt && referralPersonMatches(x,candidate,reference));
-      const at=nowISO();
-      const data={name:candidate.name,ic:candidate.ic,education:candidate.education,phone:candidate.phone,email:candidate.email,
-        source:'MYFutureJobs applicant',profile:candidate.profile,file:candidate.file,sentAt:at,referralStatus:'In process',
-        referralMethod:'Resume submission',mfjProfileId:reference};
-      if(listed)Object.assign(listed,data);
-      else job.candidates.push({id:'ref-'+crypto.randomUUID(),...data});
-      job.firstSent ||= at; job.finalSent=at;
-      log(job,'Sent the resume of '+candidate.name+' to the employer');
-      save();toast('Referral recorded.');
-    });
-  }
-
   function caseOverview(c) {
     const sla = slaOf(c);
     const pct = Math.min(100, Math.round((c.ageing / sla) * 100));
@@ -3867,7 +3839,6 @@
       }, { tall: true });
       refreshReferralPicker(dlg.querySelector('form'));
     },
-    'journey-refer': journeyRefer,
     'referral-result': (el) => {
       const c = caseById(el.dataset.id); const x = c.candidates.find((y) => y.id === el.dataset.cand);
       if (!isHandling(c) || !isOpen(c) || !x) return;
