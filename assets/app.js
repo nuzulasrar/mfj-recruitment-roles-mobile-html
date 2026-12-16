@@ -13,9 +13,16 @@
   let db = alignJourneyDemo(loadDb(initialData));
   function alignJourneyDemo(data) {
     // Upgrade only the original bundled sample, not an edited candidate.
-    const arif = data.cases.find(c=>c.id==='RC-2026-000412')?.candidates.find(x=>x.id==='c1' && x.name==='Mohd Arif bin Salleh' && x.ic==='900817105577' && x.email==='arif.s@example.my');
-    if (arif) Object.assign(arif,{name:'Mohd Arif bin Zainal',ic:'900514105523',email:'arif.zainal@example.my',
-      phone:'012-3345678',file:arif.file||'arif_zainal_cv.pdf',matchScore:arif.matchScore??86});
+    const arif = data.cases.find(c=>c.id==='RC-2026-000412')?.candidates.find(x=>x.id==='c1');
+    if (arif?.name==='Mohd Arif bin Salleh' && arif.ic==='900817105577' && arif.email==='arif.s@example.my') {
+      Object.assign(arif,{name:'Mohd Arif bin Zainal',ic:'900514105523',email:'arif.zainal@example.my',
+        phone:'012-3345678',file:arif.file||'arif_zainal_cv.pdf',matchScore:arif.matchScore??86});
+    }
+    if (arif?.name==='Mohd Arif bin Zainal' && arif.email==='arif.zainal@example.my' &&
+        arif.ic==='900514105523' && arif.sentAt==='2026-10-22T09:00' && !arif.referredBy && !arif.referralMethod) {
+      // Preserve the assigned case officer; this is who made the referral.
+      Object.assign(arif,{sentAt:'2026-10-23T15:20:00',referredBy:'Lim Wei Ming'});
+    }
     return data;
   }
   let session = loadSession();
@@ -1161,7 +1168,7 @@
           experience: details.experience, salary: details.salary };
         match.source = person?.source || x.source;
         return { job: {...job, vacancyId:job.vac}, record:mapped, source:x, match, date:x.sentAt,
-          status:referralOutcome(x), employer:job.employer, officer:officer(job.officer).name,
+          status:referralOutcome(x), employer:job.employer, officer:x.referredBy || officer(job.officer).name,
           interviews:job.interviews.filter(i=>i.candidates.includes(x.id)).map(i=>({...i,date:i.at})) };
       })).sort((a,b)=>b.date.localeCompare(a.date));
     const current=rows.find(row=>row.source===candidate);

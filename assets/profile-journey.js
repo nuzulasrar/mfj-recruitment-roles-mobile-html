@@ -8,7 +8,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const journeyExamples = {
   c1: {
     name: 'Mohd Arif bin Zainal', id: 'MFJ000125174', state: 'Selangor', complete: 96,
-    industry: 'Technology, financial services', registered: '2026-02-09', engagement: '2026-02-12',
+    industry: 'Technology, financial services', registered: '2024-02-12', engagement: '2024-02-12', webReference: true,
     start: '2026-11-16', applied: '2026-10-20', feedback: 'Strong data engineering and SQL skills.',
     events: [
       ['2026-04-18', 'Career fair', 'Selangor Digital Careers Fair', 'Shah Alam'],
@@ -21,6 +21,18 @@ const journeyExamples = {
       ['2026-09-14', 'Data governance', '8 hours'],
     ],
     counselling: ['2026-09-24', 'Career planning', 'Focus on senior data engineering roles.'],
+    // Historical referrals by job order. The current case supplies its own referral.
+    referrals: {
+      'JO-720001': ['2026-10-16', 'Lim Wei Ming'],
+      'JO-720002': ['2026-10-09', 'Lim Wei Ming'],
+      'JO-720003': ['2026-10-01', 'Siti Aminah'],
+      'JO-720004': ['2026-09-21', 'Lim Wei Ming'],
+      'JO-720005': ['2026-09-11', 'Siti Aminah'],
+      'JO-720006': ['2026-08-28', 'Lim Wei Ming'],
+      'JO-720007': ['2026-08-20', 'Siti Aminah'],
+      'JO-720008': ['2026-08-06', 'Lim Wei Ming'],
+      'JO-720009': ['2026-07-24', 'Siti Aminah'],
+    },
     // Date, job title, employer, match score, stage, interview date and feedback.
     applications: [
       ['2026-10-15', 'Data Platform Lead', 'Meridian Analytics', 91, 'Shortlisted'],
@@ -191,6 +203,12 @@ function buildMfjJourney(current, rows, canReadInterviews, example) {
       const fields = { employer, score, order };
       add('Job Applications', applied, title, status, { ...fields, interview: canReadInterviews ? interview : '', feedback: canReadInterviews ? feedback : '' });
       add('Job Matches', applied, title, 'Applied', fields);
+      const referral = example.referrals?.[order];
+      if (referral && !rows.some(row => row.job.vacancyId === order)) {
+        const [date, officer] = referral;
+        const outcome = status === 'Not hired' ? 'Unsuccessful' : status === 'Shortlisted' ? 'In process' : status;
+        add('Recruitment Referrals', date, title, outcome, { ...fields, officer, note: officer });
+      }
       if (interview && canReadInterviews) add('Interviews', interview, title, status, { ...fields, feedback, note: 'Employer interview' });
     });
   }
@@ -218,12 +236,16 @@ function buildMfjJourney(current, rows, canReadInterviews, example) {
       add('Job Applications', applied, job.title, state, { ...fields, interview: last?.date, feedback });
     }
     add('Job Matches', applied || row.date, job.title, 'Referred', fields);
+    const webReferenceCase = example?.webReference && job.id==='RC-2026-000412' && record.id==='c1';
     add('Recruitment Referrals', row.date, job.title, status, { ...fields, officer, method: record.referralMethod,
-      resume: record.file, referralNote: record.referralNote, interview: last?.date, feedback });
+      resume: record.file, referralNote: record.referralNote, ...(webReferenceCase ? {} : { interview: last?.date, feedback }) });
     for (const item of interviews) {
+      const referenceInterview = webReferenceCase && item.id==='i1';
       add('Interviews', item.date, job.title, item.results?.[record.id] || 'Result pending',
-        { ...fields, note: item.mode, proof: item.proof, resultsBy: item.resultsBy, feedback: item === last ? feedback : '' });
-      if (item.proof) add('Documents', item.date, item.proof, 'Recorded', { ...fields, kind: 'Interview proof', note: job.title });
+        { ...fields, note: referenceInterview && item.mode==='Employer alone' ? 'Alone' : item.mode,
+          proof: item.proof, resultsBy: item.resultsBy, feedback: item === last ? feedback : '' });
+      // Match the web history without hiding or removing the proof on the interview.
+      if (item.proof && !referenceInterview) add('Documents', item.date, item.proof, 'Recorded', { ...fields, kind: 'Interview proof', note: job.title });
     }
     if (status === 'Successful') {
       // A successful referral does not supply an employment start date.
