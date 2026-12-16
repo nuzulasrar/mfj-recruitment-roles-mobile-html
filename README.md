@@ -33,6 +33,10 @@ Sign in from **Demo accounts** on the sign-in screen, or from the list beside th
 
 A full run: as Siti, endorse **RC-2026-000412** (it becomes **PAPD-2026-00043**), then as Azman recommend it, then as Halimah certify it, then as Siti see the result returned to the vacancy.
 
+## Jobseeker Profile Journey (360°)
+
+Sign in as **Kamal bin Ariffin (Supervisor HQ)** and open **Work Basket → RC-2026-000412 → Profile Referral → Mohd Arif bin Zainal**. The mobile route is `#/case/RC-2026-000412/profiles/c1/journey`. The profile shows the same demo journey sections as desktop, using activity cards rather than a wide desktop table. Referral actions still respect the signed-in role and case scope. Programme history is sample data; new referrals are stored only in this demo browser.
+
 ## Version 2 content
 
 Added from PERKESO Report Card V2.5, as in the web demo's version 2:

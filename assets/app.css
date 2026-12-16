@@ -918,3 +918,21 @@ button.seg[aria-pressed='true'] { outline: 2px solid var(--navy); outline-offset
 .parity-radios { border: 0; padding: 0; margin: 0; }
 .parity-radios .radios { flex-wrap: wrap; }
 .parity-radios input { accent-color: #2156a9; }
+
+/* Jobseeker Profile Journey */
+.profile-journey .card { margin-block-end: 12px; }
+.profile-journey .card h2:not(:first-child), .profile-journey h3 { margin-block: 16px 8px; }
+.journey-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 10px; }
+.journey-controls [aria-pressed="true"] { background: #eaf2ff; border-color: #1d5dc5; color: #174b9a; }
+.journey-facts { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; margin-block: 10px; }
+.journey-facts dt { font-size: .75rem; color:#52627a; }
+.journey-facts dd { margin: 2px 0 0; overflow-wrap:anywhere; }
+.journey-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.journey-metrics .btn { display:flex; flex-direction:column; align-items:flex-start; gap:3px; height:auto; padding:10px; white-space:normal; text-align:left; }
+.journey-metrics strong { font-size:1.25rem; }
+.journey-metrics small { font-weight:400; }
+.journey-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.journey-filters label { min-width:0; font-size:.78rem; font-weight:600; }
+.journey-filters input,.journey-filters select { display:block; width:100%; min-width:0; margin-top:4px; font:inherit; }
+.journey-record { border-top:1px solid #dce4ee; padding:12px 0; }
+.journey-record h4 { margin:0; overflow-wrap:anywhere; }

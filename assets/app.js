@@ -8,7 +8,14 @@
   const SESSION_KEY = 'mfj-recruitment-mobile-session';
 
   // ---------- State ----------
-  let db = loadDb();
+  let db = alignJourneyDemo(loadDb());
+  function alignJourneyDemo(data) {
+    // Upgrade only the original bundled sample, not an edited candidate.
+    const arif = data.cases.find(c=>c.id==='RC-2026-000412')?.candidates.find(x=>x.id==='c1' && x.name==='Mohd Arif bin Salleh' && x.ic==='900817105577' && x.email==='arif.s@example.my');
+    if (arif) Object.assign(arif,{name:'Mohd Arif bin Zainal',ic:'900514105523',email:'arif.zainal@example.my',
+      phone:'012-3345678',file:arif.file||'arif_zainal_cv.pdf',matchScore:arif.matchScore??86});
+    return data;
+  }
   let session = loadSession();
   applyConfig();
   const ui = {
@@ -16,6 +23,7 @@
     alertFilter: 'All', candSel: {}, checklist: {}, reportMonth: null, jsTab: 'all', jsQuery: '', cat: 'all', rkQuery: '', rkFilter: 'all', nzQuery: '', nzFilter: 'all',
   };
   let lastRoute = '';
+  let requestedJourney = '';
 
   function loadDb() {
     try {
@@ -337,12 +345,19 @@
   function render() {
     const r = parse();
     const name = r.parts[0] || '';
+    const isJourney = (name === 'case' && r.parts[2] === 'profiles' && r.parts[4] === 'journey')
+      || (name === 'app' && r.parts[1] === 'cases' && r.parts[3] === 'profiles' && r.parts[5] === 'journey');
+    if (isJourney && !session?.dept) requestedJourney = location.hash;
     if (!session || !me()) {
       if (name !== 'signin') return void go('#/signin');
     } else if (!session.dept) {
       if (name !== 'dept') return void go('#/dept');
     } else if (!name || name === 'signin') {
       return void go('#/home');
+    }
+    // Accept the desktop-style deep link as well as the native mobile route.
+    if (name === 'app' && r.parts[1] === 'cases' && r.parts[3] === 'profiles' && r.parts[5] === 'journey') {
+      return void go('#/case/' + r.parts.slice(2).map(encodeURIComponent).join('/'));
     }
     const screen = SCREENS[name] || SCREENS.home;
     const routeChanged = r.key !== lastRoute;
@@ -353,6 +368,7 @@
     const caret = document.activeElement?.selectionStart;
     const out = screen(r);
     app.innerHTML = typeof out === 'string' ? out : out.html;
+    mountJourney(app);
     const view = document.getElementById('view');
     if (view) view.scrollTop = scroll;
     const tabsEl = app.querySelector('.tabs');
@@ -1106,6 +1122,7 @@
       const moved = c && db.reassignments.find((x) => x.rc === c.id && x.from.startsWith(me().name.split(' binti')[0].split(' bin')[0]));
       return noAccess(r.parts[1] || 'Case', moved ? 'It was moved to another officer. Your name, actions and dates stay in its case history.' : 'This case is not in your data scope.', '#/basket');
     }
+    if (r.parts[2] === 'profiles' && r.parts[4] === 'journey') return journeyScreen(c, r.parts[3]);
     if (r.parts[2] === 'endorse') return endorseScreen(c, r.q.get('view'));
     const TABS = [['overview', 'Overview'], ['candidates', 'Candidates'], ['profiles', 'Profile Referral'], ['interviews', 'Interviews'],
       ...(reportType(c) ? [['horbat', 'HOR / BAT']] : []), ['closure', 'Closure']];
@@ -1119,6 +1136,75 @@
     const T = { overview: caseOverview, candidates: caseCandidates, profiles: caseProfiles, interviews: caseInterviews, horbat: caseHorBat, closure: caseClosure }[tab](c);
     return layout({ top: topBack(c.id, '#/basket'), body: head + ro + T.body, footer: T.footer || '' });
   };
+
+  let pendingJourney;
+  function journeyScreen(c, id) {
+    const candidate = c.candidates.find(x => x.id === id && x.sentAt && referralMatchInfo(c, x).kind === 'MFJ');
+    const back = '#/case/' + encodeURIComponent(c.id) + '/profiles';
+    if (!candidate || session.dept !== 'recruitment' || !['ro','sup'].includes(role())) return noAccess('Profile Journey', 'This MFJ referral is not available for this case.', back);
+    const reference = candidate.mfjProfileId || c.id + ':' + candidate.id;
+    const rows = recCases().flatMap(job => job.candidates.filter(x => x.sentAt && referralMatchInfo(job, x).kind === 'MFJ'
+      && (x === candidate || (x.mfjProfileId || job.id + ':' + x.id) === reference || registrationIdentity(x, candidate)))
+      .map(x => {
+        const match = referralMatchInfo(job, x);
+        const mapped = { ...x, profileComplete: x.profile === 'complete' };
+        match.details = x.name==='Mohd Arif bin Zainal' && job.id==='RC-2026-000412'
+          ? {experience:'7 years',salary:15000} : candidateProfile(job, x);
+        match.source = x.source;
+        return { job: {...job, vacancyId:job.vac}, record:mapped, source:x, match, date:x.sentAt,
+          status:referralOutcome(x), employer:job.employer, officer:officer(job.officer).name,
+          interviews:job.interviews.filter(i=>i.candidates.includes(x.id)).map(i=>({...i,date:i.at})) };
+      })).sort((a,b)=>b.date.localeCompare(a.date));
+    const current=rows.find(row=>row.source===candidate);
+    const model=window.MFJ_JOURNEY.build(current, rows, true);
+    pendingJourney={model,c,candidate,reference};
+    return layout({ top:topBack('Profile Journey',back), body:window.MFJ_JOURNEY.render(model,current) });
+  }
+  function mountJourney(app) {
+    const root=app.querySelector('.profile-journey');
+    if (!root || !pendingJourney) { pendingJourney=null; return; }
+    const {model}=pendingJourney;
+    const J=window.MFJ_JOURNEY;
+    const close='<div class="sheet__foot"><button type="button" class="btn btn--primary" data-act="close-sheet">Close</button></div>';
+    J.bind(root,model,{
+      details:r=>openSheet(sheetHead('Journey Activity',esc(model.profile.name))+
+        J.facts([['Activity',r.title],['Type',r.kind||r.section],['Date',r.date&&J.format(r.date)],['Status',r.status],['Job order',r.order],['Employer',r.employer],['Match score',r.score!=null?r.score+'%':null],['Interview',r.interview&&J.format(r.interview)],['Employer feedback',r.feedback],['Details',r.note]])+
+        (r.ref?`<a class="link-btn" href="#/case/${encodeURIComponent(r.ref.job.id)}" data-act="close-sheet">Open recruitment case</a>`:'')+close),
+      copy:id=>openSheet(sheetHead('MFJ ID','Copy this ID')+`<p>${esc(id)}</p>`+close),
+      export:()=>download('MFJ-journey-'+(model.profile.id||pendingJourney.candidate.id)+'.csv','text/csv',csvOf([
+        ['Jobseeker','MFJ ID','Category','Date','Activity','Case','Job order','Employer','Match score','Status','Interview','Employer feedback','Details'],
+        ...model.all.map(r=>[model.profile.name,model.profile.id,r.section,r.date,r.title,r.ref?.job.id,r.order,r.employer,r.score,r.status,r.interview,r.feedback,r.note])
+      ]))
+    });
+  }
+  function journeyRefer() {
+    if (!pendingJourney) return;
+    const {c,candidate,reference}=pendingJourney;
+    if (!canOpenCase(c) || !['ro','sup'].includes(role())) return;
+    const eligible=()=>recCases().filter(job=>job!==c && isHandling(job) && isOpen(job) && job.status!=='New' && !job.vacancyCancelled &&
+      availableReferralProfiles(job).some(x=>x.source==='mfj' && (x.mfjRef===reference || registrationIdentity(x.person,candidate))));
+    const options=eligible();
+    if (!options.length) {
+      openSheet(sheetHead('Add Referral Case','No other eligible job orders are available in your Work Basket.')+
+        '<button class="btn btn--ghost" type="button" data-act="close-sheet">Close</button>');return;
+    }
+    openSheet(sheetHead('Add Referral Case',esc(candidate.name))+
+      selectField('journeyJob','Job order',[['','Select a job order'],...options.map(job=>[job.id,job.title+' · '+job.employer+' · '+job.id])],'')+
+      sheetFoot('Add Referral'),(fd,form)=>{
+      const job=eligible().find(x=>x.id===fd.get('journeyJob'));
+      if(!job)return fieldError(form,'journeyJob','Select an eligible job order.');
+      const listed=job.candidates.find(x=>!x.sentAt && referralPersonMatches(x,candidate,reference));
+      const at=nowISO();
+      const data={name:candidate.name,ic:candidate.ic,education:candidate.education,phone:candidate.phone,email:candidate.email,
+        source:'MYFutureJobs applicant',profile:candidate.profile,file:candidate.file,sentAt:at,referralStatus:'In process',
+        referralMethod:'Resume submission',mfjProfileId:reference};
+      if(listed)Object.assign(listed,data);
+      else job.candidates.push({id:'ref-'+crypto.randomUUID(),...data});
+      job.firstSent ||= at; job.finalSent=at;
+      log(job,'Sent the resume of '+candidate.name+' to the employer');
+      save();toast('Referral recorded.');
+    });
+  }
 
   function caseOverview(c) {
     const sla = slaOf(c);
@@ -1168,7 +1254,7 @@
     const n = (s) => rows.filter((x) => referralOutcome(x) === s).length;
     const card = (x) => {
       const p = candidateProfile(c, x); const match = referralMatchInfo(c, x); const out = referralOutcome(x);
-      return `<section class="card"><div class="card__head"><p class="cand__name">${esc(x.name)}</p>${pill(out, OUTCOME_TONE[out])}</div><p>${pill(match.kind, match.kind === 'MFJ' ? 'blue' : '')}</p>
+      return `<section class="card"><div class="card__head"><p class="cand__name">${match.kind === 'MFJ' && ['ro','sup'].includes(role()) ? `<a href="#/case/${encodeURIComponent(c.id)}/profiles/${encodeURIComponent(x.id)}/journey">${esc(x.name)}</a>` : esc(x.name)}</p>${pill(out, OUTCOME_TONE[out])}</div><p>${pill(match.kind, match.kind === 'MFJ' ? 'blue' : '')}</p>
         <p class="sub">Sent ${esc(fmtDate(x.sentAt))} · ${esc(personOf(x)?.source ?? x.source)}</p>
         <div class="details">${detail('Education', x.education)}${detail('Experience', p.experience)}${detail('Expected salary', rm(p.salary))}${detail('Resume', x.file || 'Demo resume')}</div>
         <div><p class="detail__label">Eligibility</p>${match.score != null ? `<p class="detail__value">${match.score}% match</p>` : fitList(match.fits)}</div>
@@ -2860,10 +2946,10 @@
       signIn(u, true);
     },
     'pick-dept': (el) => { session.pick = el.dataset.dept; saveSession(); render(); },
-    'enter-dept': () => { session.dept = session.pick || me().access[0].dept; delete session.pick; resetUi(); saveSession(); go('#/home'); },
+    'enter-dept': () => { session.dept = session.pick || me().access[0].dept; delete session.pick; resetUi(); saveSession(); openAfterSignIn(); },
     'switch-dept': (el, e) => { e.preventDefault(); session.pick = session.dept; session.dept = null; saveSession(); go('#/dept'); },
     logout: () => confirmBox({ title: 'Log out?', text: 'You will need to sign in again to see your cases.', ok: 'Log out', tone: 'primary', ic: 'user' }, () => { session = null; saveSession(); resetUi(); go('#/signin'); }),
-    reset: () => confirmBox({ title: 'Reset demo data?', text: 'All cases, alerts and changes go back to the starting demo data.', ok: 'Reset', ic: 'reset' }, () => { db = D.seed(); applyConfig(); save(); resetUi(); toast('Demo data reset.'); }),
+    reset: () => confirmBox({ title: 'Reset demo data?', text: 'All cases, alerts and changes go back to the starting demo data.', ok: 'Reset', ic: 'reset' }, () => { db = alignJourneyDemo(D.seed()); applyConfig(); save(); resetUi(); toast('Demo data reset.'); }),
     'toggle-notif': () => { db.settings.notifications = !db.settings.notifications; save(); render(); toast(`Notifications ${db.settings.notifications ? 'on' : 'off'}.`); },
     filter: (el) => { ui.filter = el.dataset.f; ui.page = 1; render(); },
     'basket-page': (el) => { ui.page = Number(el.dataset.page); render(); document.getElementById('view').scrollTop = 0; },
@@ -3753,6 +3839,7 @@
       }, { tall: true });
       refreshReferralPicker(dlg.querySelector('form'));
     },
+    'journey-refer': journeyRefer,
     'referral-result': (el) => {
       const c = caseById(el.dataset.id); const x = c.candidates.find((y) => y.id === el.dataset.cand);
       if (!isHandling(c) || !isOpen(c) || !x) return;
@@ -4275,7 +4362,13 @@
   function signIn(u, keep) {
     session = { user: u.id, keep, dept: u.access.length === 1 ? u.access[0].dept : null };
     resetUi(); saveSession();
-    go(session.dept ? '#/home' : '#/dept');
+    if (session.dept) openAfterSignIn();
+    else go('#/dept');
+  }
+  function openAfterSignIn() {
+    const target = session.dept === 'recruitment' && ['ro','sup'].includes(role()) ? requestedJourney : '';
+    requestedJourney = '';
+    go(target || '#/home');
   }
 
   // ---------- Events ----------
