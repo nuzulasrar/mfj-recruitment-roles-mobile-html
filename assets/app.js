@@ -1257,7 +1257,7 @@
       return `<section class="card"><div class="card__head"><p class="cand__name">${match.kind === 'MFJ' && ['ro','sup'].includes(role()) ? `<a href="#/case/${encodeURIComponent(c.id)}/profiles/${encodeURIComponent(x.id)}/journey">${esc(x.name)}</a>` : esc(x.name)}</p>${pill(out, OUTCOME_TONE[out])}</div><p>${pill(match.kind, match.kind === 'MFJ' ? 'blue' : '')}</p>
         <p class="sub">Sent ${esc(fmtDate(x.sentAt))} · ${esc(personOf(x)?.source ?? x.source)}</p>
         <div class="details">${detail('Education', x.education)}${detail('Experience', p.experience)}${detail('Expected salary', rm(p.salary))}${detail('Resume', x.file || 'Demo resume')}</div>
-        <div><p class="detail__label">Eligibility</p>${match.score != null ? `<p class="detail__value">${match.score}% match</p>` : fitList(match.fits)}</div>
+        <div><p class="detail__label">Eligibility</p>${match.score != null ? `<p class="detail__value">${match.score}% match · ${window.MFJ_JOURNEY.band(match.score)}</p>` : fitList(match.fits)}</div>
         ${x.referralNote ? `<p class="sub"><b>Referral note:</b> ${esc(x.referralNote)}</p>` : ''}
         <div class="row row--between"><span class="field__label">Placement proof</span>${x.placementProof ? `<span class="file">${icon('file', 14)}${esc(x.placementProof)}</span>` : pill(out === 'Successful' ? 'Not attached' : 'Not needed yet')}</div>
         ${canAct ? `<button type="button" class="btn btn--ghost btn--sm btn--block" data-act="referral-result" data-id="${esc(c.id)}" data-cand="${esc(x.id)}">Update Status and Proof</button>` : ''}</section>`;
@@ -4039,7 +4039,10 @@
     const person = x.matchProfile || personOf(x);
     const scored = !x.cv && (mfjSource(x.source) || mfjSource(person?.source));
     const kind = scored ? 'MFJ' : person?.type === 'ob' || /assist.*ob/i.test(x.source) ? 'OB-LOE' : 'Candidate';
-    const persisted = Number(x.matchScore ?? person?.score);
+    // Use the desktop sample score only for the original Network Technician referral.
+    const demoScore = c.id === 'RC-2026-000418' && x.id === 'c1' &&
+      x.name === 'Faizal bin Hassan' && x.email === 'faizal.h@example.my' ? 78 : undefined;
+    const persisted = Number(x.matchScore ?? person?.score ?? demoScore);
     const fits = matchFits(c, asMatchProfile(person || x, 'candidate'));
     const score = scored ? (Number.isFinite(persisted) ? persisted : fits.filter(Boolean).length * 25) : null;
     return { kind, score, fits };
