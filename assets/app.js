@@ -1158,18 +1158,25 @@
     const current=rows.find(row=>row.source===candidate);
     const model=window.MFJ_JOURNEY.build(current, rows, true);
     pendingJourney={model,c,candidate,reference};
-    return layout({ top:topBack('Profile Journey',back), body:window.MFJ_JOURNEY.render(model,current) });
+    const J=window.MFJ_JOURNEY;
+    return layout({ top:J.header(back), body:J.render(model,current), footer:J.footer() });
   }
   function mountJourney(app) {
     const root=app.querySelector('.profile-journey');
     if (!root || !pendingJourney) { pendingJourney=null; return; }
     const {model}=pendingJourney;
     const J=window.MFJ_JOURNEY;
-    const close='<div class="sheet__foot"><button type="button" class="btn btn--primary" data-act="close-sheet">Close</button></div>';
+    const close=sheetCloseFoot();
     J.bind(root,model,{
-      details:r=>openSheet(sheetHead('Journey Activity',esc(model.profile.name))+
-        J.facts([['Activity',r.title],['Type',r.kind||r.section],['Date',r.date&&J.format(r.date)],['Status',r.status],['Job order',r.order],['Employer',r.employer],['Match score',r.score!=null?r.score+'% · '+J.band(r.score):null],['Interview',r.interview&&J.format(r.interview)],['Employer feedback',r.feedback],['Details',r.note]])+
-        (r.ref?`<a class="link-btn" href="#/case/${encodeURIComponent(r.ref.job.id)}" data-act="close-sheet">Open recruitment case</a>`:'')+close),
+      profile:()=>openSheet(sheetHead(model.profile.name,model.profile.demo?'Demo profile':'Jobseeker profile')+
+        J.profileDetails(model.profile,pendingJourney.candidate)+close, null, {tall:true}),
+      details:r=>{
+        const fields=[['Activity',r.title],['Type',r.kind||r.section],['Date',r.date&&J.format(r.date)],['Status',r.status],
+          ['Case',r.ref?.job.id],['Job order',r.order],['Employer',r.employer],['Match score',r.score!=null?r.score+'% · '+J.band(r.score):null],
+          ['Interview',r.interview&&J.format(r.interview)],['Employer feedback',r.feedback],['Details',r.note]];
+        openSheet(sheetHead('Journey Activity',model.profile.name)+J.facts(fields.filter(([,value])=>value))+
+          (r.ref?`<a class="btn btn--soft btn--block" href="#/case/${encodeURIComponent(r.ref.job.id)}" data-act="close-sheet">Open recruitment case</a>`:'')+close);
+      },
       copy:id=>openSheet(sheetHead('MFJ ID','Copy this ID')+`<p>${esc(id)}</p>`+close),
       export:()=>download('MFJ-journey-'+(model.profile.id||pendingJourney.candidate.id)+'.csv','text/csv',csvOf([
         ['Jobseeker','MFJ ID','Category','Date','Activity','Case','Job order','Employer','Match score','Match tier','Status','Interview','Employer feedback','Details'],
@@ -1185,8 +1192,7 @@
       availableReferralProfiles(job).some(x=>x.source==='mfj' && (x.mfjRef===reference || registrationIdentity(x.person,candidate))));
     const options=eligible();
     if (!options.length) {
-      openSheet(sheetHead('Add Referral Case','No other eligible job orders are available in your Work Basket.')+
-        '<button class="btn btn--ghost" type="button" data-act="close-sheet">Close</button>');return;
+      openSheet(sheetHead('Add Referral Case','No other eligible job orders are available in your Work Basket.')+sheetCloseFoot());return;
     }
     openSheet(sheetHead('Add Referral Case',esc(candidate.name))+
       selectField('journeyJob','Job order',[['','Select a job order'],...options.map(job=>[job.id,job.title+' · '+job.employer+' · '+job.id])],'')+

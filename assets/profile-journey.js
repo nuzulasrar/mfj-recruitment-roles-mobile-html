@@ -223,95 +223,170 @@ function buildMfjJourney(current, rows, canReadInterviews) {
 
 const band = score => score == null ? '' : score >= 90 ? 'Top' : score >= 80 ? 'High' : score >= 60 ? 'Medium' : 'Low';
 const options = entries => Object.entries(entries).map(([name,records]) => `<option value="${esc(name)}">${esc(name)} (${records.length})</option>`).join('');
-const facts = pairs => `<dl class="journey-facts">${pairs.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>`;
-const jobLink = (r, text) => r.ref ? `<a href="#/case/${encodeURIComponent(r.ref.job.id)}">${esc(text)}</a>` : esc(text);
+const facts = pairs => `<dl class="journey-facts">${pairs.map(([label,value])=>
+  `<div class="${String(value??'').length>32?'j-wide':''}"><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>`;
+
+const paths = {
+  back:'m15 6-6 6 6 6', next:'m9 6 6 6-6 6', plus:'M12 5v14M5 12h14',
+  copy:'M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM4 16H3V5a2 2 0 0 1 2-2h10v2',
+  check:'m5 12 4 4 10-10', download:'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+  filter:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+  file:'M6 3h8l5 5v13H5V3h1Zm7 0v6h6M9 13h6m-6 4h4',
+  target:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-5 0a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm-4 0h.01',
+  users:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M17 5a3 3 0 0 1 0 6m1 3q4 1 4 6',
+  calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1',
+  school:'m2 9 10-5 10 5-10 5L2 9Zm4 3v5q6 5 12 0v-5m4-3v8',
+  reviews:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6',
+  talk:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8m-8 4h5',
+  work:'M9 6V3h6v3M5 6h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM3 11q9 4 18 0m-9 1v3',
+  user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
+};
+const icon = (name, size=20) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
+const skyline = `<svg class="j-skyline" viewBox="0 0 150 118" fill="none" aria-hidden="true">
+  <circle cx="115" cy="88" r="74" fill="white" opacity=".055"/><circle cx="115" cy="88" r="58" fill="white" opacity=".06"/>
+  <path opacity=".10" fill="white" d="M0 118v-12h14V91h15v9h6V77h7v8h10v11h9V68h11v21h10V77h9v10h11V68h13v-7h10v29h8V75h8V49h9v69Z"/>
+  <g stroke="white" stroke-linejoin="round" stroke-linecap="round" opacity=".42">
+    <path d="M9 118v-9h12V97h9V82l12-4v40m10 0 2-44-4-9h13l-4 9 2 44m-9-56h9m-4-1V45m37 22h17m-17 4h17M126 118V91h9v-9h12v36"/>
+    ${[88,116].map(x=>`<g transform="translate(${x} 0)"><path d="M0 17v16m-2 5 2-7 2 7v5h2v7h2v10h2v17h2v41h-20V77h2V60h2V50h2v-7h2v-5Z"/>
+    ${Array.from({length:16},(_,i)=>{const half=i<2?4:i<5?6:i<9?8:10;return `<path d="M-${half} ${46+i*4}h${half*2}"/>`;}).join('')}</g>`).join('')}
+  </g></svg>`;
+const quantity=(n,unit)=>`${n} ${unit}${n===1?'':'s'}`;
+function statusTag(status) {
+  const ok = ['Successful','Hired','Completed','Attended','Active','Employed'].includes(status);
+  const tone = ok ? 'green' : ['Unsuccessful','Not hired','Rejected'].includes(status) ? 'red'
+    : ['In process','Result pending','Interview scheduled'].includes(status) ? 'amber' : status==='Withdrawn' ? '' : 'blue';
+  return `<span class="pill pill--${tone}">${ok?icon('check',14):tone==='amber'?icon('clock',14):''}${esc(status)}</span>`;
+}
+function profileDetails(p,record) {
+  return `<div class="j-profile-details">
+    <h3>Personal details</h3>
+    ${facts([['MFJ ID',p.id],['IC No.',record.ic && '••••••-••-'+record.ic.slice(-4)],['Registered on',p.registered&&F(p.registered)],['Account',p.active]])}
+    ${p.completeness!=null?`<label class="j-progress">Profile completeness <b>${esc(p.completeness)}%</b><progress max="100" value="${esc(p.completeness)}"></progress></label>`:''}
+    <h3>Employment</h3><p>${esc(p.status)}${p.since?' since '+esc(F(p.since)):''}</p>
+    ${p.employer||p.position||p.start?facts([['Current employer',p.employer],['Current position',p.position],['Employment start date',p.start&&F(p.start)]]):''}
+    <h3>Key information</h3>
+    ${facts([['Highest education',p.education],['Experience',p.experience],['Residential state',p.state],['Expected salary',p.salary],['Preferred industry',p.industry],['Referral source',p.source]])}
+  </div>`;
+}
+function header(back) {
+  return `<header class="topbar j-header">
+    <a class="icon-btn" href="${esc(back)}" aria-label="Back to Profile Referral">${icon('back',24)}</a>
+    <h1 tabindex="-1"><span class="sr-only">Jobseeker </span>Profile Journey <span>360°</span></h1>
+    <button type="button" class="icon-btn" data-journey-export aria-label="Export Journey to CSV" title="Export Journey">${icon('download',21)}</button>
+  </header>`;
+}
+const footer = () => `<button type="button" class="btn j-refer" data-act="journey-refer">${icon('plus')}Add Referral Case</button>`;
 function render(model,current) {
   const {profile:p, stages,groups:g,categories:c} = model;
-  const best = Math.max(...g['Job Matches'].map(row => row.score ?? 0));
+  const scores = g['Job Matches'].map(row=>row.score).filter(Number.isFinite);
+  const best = Math.max(...scores);
+  const eis = c['Case Management'].filter(x=>x.kind==='EIS');
   const metrics = [
-    ['Job Applications',g['Job Applications'].length,g['Job Applications'].filter(x=>x.status==='Shortlisted').length+' shortlisted','Job Applications'],
-    ['Job Matches',g['Job Matches'].length,g['Job Matches'].length?'Highest '+best+'% · '+band(best):'No matches','Job Matches'],
-    ['Recruitment Referrals',g['Recruitment Referrals'].length,current.interviews.length+' linked interview(s)','Recruitment Referrals'],
-    ['Events Attended',c.Event.length,c.Event.filter(x=>x.kind==='Career fair').length+' career fairs','Event'],
-    ['Trainings Completed',c.Training.length,'Professional development','Training'],
-    ['EIS Commitment',c['Case Management'].filter(x=>x.kind==='EIS').length+' / 6','Monthly reviews','Case Management'],
-    ['Counselling',c.Counselling.length,'Sessions attended','Counselling'],
-    ['Placements',g.Placements.length,g.Placements.some(r=>r.demo)?'Includes a demo placement':g.Placements.length && p.start?'Currently employed':'Successful referrals','Placements'],
+    ['Job Applications',g['Job Applications'].length,g['Job Applications'].filter(x=>x.status==='Shortlisted').length+' shortlisted','Job Applications','file','blue'],
+    ['Job Matches',g['Job Matches'].length,scores.length?'Best '+best+'% · '+band(best):'No score yet','Job Matches','target','teal'],
+    ['Referrals',g['Recruitment Referrals'].length,quantity(g.Interviews?.filter(x=>x.ref).length || 0,'linked interview'),'Recruitment Referrals','users','violet'],
+    ['Events Attended',c.Event.length,quantity(c.Event.filter(x=>x.kind==='Career fair').length,'career fair'),'Event','calendar','orange'],
+    ['Training',c.Training.filter(x=>x.status==='Completed').length,'Courses completed','Training','school','blue'],
+    ['EIS Commitment',eis.filter(x=>x.status==='Completed').length+' / 6','Monthly reviews','Case Management','reviews','teal'],
+    ['Counselling',c.Counselling.length,'Sessions attended','Counselling','talk','violet'],
+    ['Placements',g.Placements.length,g.Placements.some(r=>r.demo)?'Demo placement':g.Placements.length && p.start?'Currently employed':'Successful referrals','Placements','work','orange'],
   ];
-  const registered = p.registered && F(p.registered);
+  const names = p.name.trim().split(/\s+/);
+  const initials = (names[0].slice(0,1)+(names.length>1?names.at(-1).slice(0,1):'')).toUpperCase();
+  const score=current.match.score, matchTier=band(score);
+  const tabs = ['Overview','Lifecycle','Activities'];
   return `<div class="profile-journey">
-    <section class="card"><h1 class="h1" id="journey-overview" tabindex="-1">Jobseeker Profile Journey (360°)</h1>
-      <p><a href="#/case/${encodeURIComponent(current.job.id)}/profiles">${esc(current.job.title)}</a></p><p class="sub">${esc(current.employer)}</p>
-      <p>${current.match.score != null ? `${current.match.score}% · ${band(current.match.score)} · ` : ''}${esc(current.status)}</p>
-      <div class="journey-controls"><button type="button" class="btn btn--ghost btn--sm" data-journey-export>Export Journey</button>
-      <button type="button" class="btn btn--primary btn--sm" data-act="journey-refer">Add Referral Case</button></div>
-    </section>
-    <section class="card journey-profile" aria-label="Candidate profile">
-      <div class="journey-profile__header">
-        <div><h2 class="card__title">${esc(p.name)}</h2><p class="sub">MFJ${p.active?' · '+esc(p.active):''}</p></div>
-        ${p.demo ? '<span class="tag tag--blue">Demo profile</span>' : ''}
-      </div>
-      <dl class="journey-facts journey-profile__identity">
-        <div><dt>MFJ ID</dt><dd>${esc(p.id || '—')}</dd>${p.id ? '<button type="button" class="link-btn" data-journey-copy>Copy MFJ ID</button>' : ''}</div>
-        <div><dt>IC No.</dt><dd>${esc(current.record.ic ? '••••••-••-'+current.record.ic.slice(-4) : '—')}</dd></div>
-        <div><dt>Registered on</dt><dd>${esc(registered || '—')}</dd></div>
-      </dl>
-      <div class="journey-profile__section">
-        <h3 class="h2">Current Status</h3>
-        <p class="journey-profile__status">${esc(p.status)}${p.since && !p.start ? ' · Since '+esc(F(p.since)) : ''}</p>
-        ${p.employer || p.position || p.start
-          ? facts([['Current employer',p.employer],['Current position',p.position],['Employment start date',p.start && F(p.start)]])
-          : '<p class="sub">No current employment details recorded.</p>'}
-      </div>
-      <div class="journey-profile__section">
-        <h3 class="h2">Key Information</h3>
-        ${facts([['Referral source',p.source],['Residential state',p.state],['Highest education',p.education],['Preferred industry',p.industry],['Experience',p.experience],['Expected salary',p.salary]])}
-        ${p.completeness != null ? `<div class="journey-profile__progress">
-          <label for="journey-completeness">Profile completeness</label><span>${esc(p.completeness)}%</span>
-          <progress id="journey-completeness" max="100" value="${esc(p.completeness)}"></progress>
-        </div>`:''}
-      </div>
-    </section>
-    <section class="card"><h2 class="card__title">Journey at a Glance</h2>
-      ${p.demo ? '<p class="sub">Counts include sample activities.</p>' : ''}<div class="journey-metrics">
-      ${metrics.map(([name,count,note,key])=>`<button type="button" class="btn btn--ghost" data-journey-jump="${esc(key)}"><strong>${count}</strong><span>${esc(name)}</span><small>${esc(note)}</small></button>`).join('')}</div>
-      <h3 class="h2" id="journey-lifecycle">Journey Lifecycle</h3>
-      <ol class="timeline journey-lifecycle" aria-labelledby="journey-lifecycle" role="list">${stages.map((s,i)=>`<li class="${!s.date && !s.current && !s.completed ? 'is-pending' : ''}"${s.current ? ' aria-current="step"' : ''}>
-        <span class="journey-step" aria-hidden="true">${i+1}</span><b>${esc(s.label)}</b>
-        <p class="sub">${s.date ? esc(F(s.date)) : ''}${s.date && s.caption ? '<br>' : ''}${esc(s.caption || (!s.date ? 'Not recorded' : ''))}</p>
-      </li>`).join('')}</ol>
-    </section>
-    <section class="card" id="journey-history"><h2 class="card__title" tabindex="-1">Journey Details</h2><button type="button" class="link-btn" data-journey-top>Back to Journey Overview</button>
-      <form class="journey-filters" aria-label="Journey Details controls">
-        <label>Activity type <select class="select" name="category">${options(c)}</select></label>
-        <label data-journey-groups hidden>Recruitment type <select class="select" name="group" disabled><option value="">All recruitment activities</option>${options(g)}</select></label>
-        <label>Search <input type="search" name="search" placeholder="Search activities"></label>
-        <details class="journey-filter-panel">
-          <summary>Filters<span data-journey-active-filters></span></summary>
-          <div class="journey-filter-fields">
-            <label data-journey-kind hidden>Record type <select class="select" name="kind" disabled><option value="">All records</option><option>EIS</option><option>OB Public</option></select></label>
-            <label>Status <select class="select" name="status"></select></label>
-            <label data-journey-score hidden>Match score <select class="select" name="score" disabled><option value="">All scores</option><option value="Top">Top · 90–100%</option><option value="High">High · 80–89%</option><option value="Medium">Medium · 60–79%</option><option value="Low">Low · Below 60%</option></select></label>
-            <label>From <input type="date" name="from"></label>
-            <label>To <input type="date" name="to"></label>
-            <button class="link-btn" type="button" data-journey-clear>Clear filters</button>
+    <section class="j-summary" aria-label="Candidate profile">
+      <div class="j-identity">
+        ${skyline}
+        <div class="j-person">
+          <div class="j-avatar ${p.active==='Active'?'is-active':''}" aria-hidden="true">${esc(initials)}</div>
+          <div><h2>${esc(p.name)}</h2>
+            ${p.id ? `<button class="j-copy" type="button" data-journey-copy aria-label="Copy MFJ ID ${esc(p.id)}">${esc(p.id)} ${icon('copy',14)}<span role="status"></span></button>`:''}
           </div>
-        </details>
-        <div class="journey-results-bar">
-          <h3 class="h2" data-journey-heading></h3>
-          <label>Sort <select class="select" name="sort"><option value="desc">Newest first</option><option value="asc">Oldest first</option><option value="title">Title</option><option value="score">Highest match</option></select></label>
         </div>
-        <div data-journey-rows></div>
-        <div class="journey-results-footer">
-          <label>Rows per page <select class="select" name="size"><option>10</option><option>25</option><option>50</option><option>100</option></select></label>
-          <div class="journey-controls" data-journey-pages></div>
+        <div class="j-employment">${icon('work',15)}<span>${esc(p.status)}</span></div>
+        <button type="button" class="j-profile-link" data-journey-profile>View profile ${icon('next',15)}</button>
+      </div>
+      <a class="j-vacancy" href="#/case/${encodeURIComponent(current.job.id)}/profiles">
+        <div class="j-position"><strong>${esc(current.job.title)}</strong><span>${esc(current.employer)}</span>
+          <div>${statusTag(current.status)} <span class="j-case">${esc(current.job.id)}</span></div>
         </div>
+        ${score!=null?`<div class="j-score j-score--${matchTier}" aria-label="Match score ${score}% · ${matchTier}">
+          <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><circle cx="30" cy="30" r="26" pathLength="100" stroke-dasharray="${Math.min(100,Math.max(0,score))} 100"/></svg>
+          <b>${esc(score)}%</b><span>${matchTier} match</span></div>`:''}
+      </a>
+    </section>
+    <nav class="j-nav" aria-label="Journey sections">${tabs.map((name,i)=>`<button type="button" data-section="${i}" aria-pressed="${i===0}" aria-controls="j-panel-${i}">${name}</button>`).join('')}</nav>
+    <section id="j-panel-0" class="j-panel">
+      <div class="j-line"><h2 id="journey-overview" tabindex="-1">Journey at a Glance</h2>
+        <button type="button" data-journey-jump="All Activities">View all ${icon('next',16)}</button></div>
+      ${p.demo?'<p class="sub">This profile includes sample activities.</p>':''}
+      <div class="journey-metrics">${metrics.map(([name,count,note,key,glyph,tone])=>`
+        <button type="button" data-journey-jump="${esc(key)}">
+          <span class="j-number"><span class="j-glyph j-${tone}">${icon(glyph)}</span><strong>${count}</strong>${icon('next',16)}</span>
+          <span>${esc(name)}</span><small>${esc(note)}</small>
+        </button>`).join('')}</div>
+    </section>
+    <section id="j-panel-1" class="j-panel" hidden>
+      <div class="j-line"><h2>Journey Lifecycle</h2><span>${stages.length} stages</span></div>
+      <ol class="journey-lifecycle">${stages.map((s,i)=>{
+        const pending=!s.date&&!s.completed&&!s.current;
+        return `<li class="${pending?'is-pending':''}" ${s.current?'aria-current="step"':''}>
+          <span class="j-marker">${icon(['user','reviews','users','talk','file','work','target'][i],19)}</span>
+          <div><b>${esc(s.label)}</b><p>${esc([s.date&&F(s.date),s.caption].filter(Boolean).join(' ')||'Not recorded')}</p></div>
+        </li>`;
+      }).join('')}</ol>
+    </section>
+    <section id="j-panel-2" class="j-panel" hidden>
+      <form class="journey-filters" aria-label="Journey activities">
+        <div class="j-line"><h2>Activities</h2><button type="button" aria-expanded="false" aria-controls="j-filter-box" data-toggle-filters>${icon('filter',17)} Filters<span data-journey-active-filters></span></button></div>
+        <label><span class="sr-only">Activity type</span><select name="category" class="select">${options(c)}</select></label>
+        <label data-journey-groups hidden><span class="sr-only">Recruitment type</span><select class="select" name="group" disabled><option value="">All recruitment activities</option>${options(g)}</select></label>
+        <label class="j-search">${icon('search',19)}<input aria-label="Search activities" type="search" name="search" placeholder="Search activities"></label>
+        <div id="j-filter-box" hidden>
+          <label data-journey-kind hidden>Record type<select class="select" name="kind" disabled><option value="">All records</option><option>EIS</option><option>OB Public</option></select></label>
+          <label>Status<select class="select" name="status"></select></label>
+          <label data-journey-score hidden>Match score<select class="select" name="score" disabled><option value="">All scores</option><option value="Top">Top · 90–100%</option><option value="High">High · 80–89%</option><option value="Medium">Medium · 60–79%</option><option value="Low">Low · Below 60%</option></select></label>
+          <label>From<input type="date" name="from"></label><label>To<input type="date" name="to"></label>
+          <label>Rows per page<select class="select" name="size"><option>10</option><option>25</option><option>50</option><option>100</option></select></label>
+          <button class="btn btn--ghost" type="button" data-journey-clear>Clear filters</button>
+          <button class="btn btn--soft" type="button" data-toggle-filters>Done</button>
+        </div>
+        <div class="j-results"><span data-journey-heading role="status" tabindex="-1"></span><label><span class="sr-only">Sort records</span><select class="select" name="sort"><option value="desc">Newest first</option><option value="asc">Oldest first</option><option value="title">Title A–Z</option><option value="score">Highest match</option></select></label></div>
+        <div data-journey-rows></div><div class="j-pages" data-journey-pages></div>
       </form>
     </section></div>`;
 }
+
+function activityCard(r) {
+  return `<button class="journey-record" type="button" data-journey-detail="${esc(r.key)}">
+    <span class="j-meta"><span>${esc(r.section)}${r.demo?' · Demo':''}</span>${esc(r.date?F(r.date):'Undated')}</span>
+    <span class="j-title"><strong>${esc(r.title)}</strong>${icon('next',18)}</span>
+    ${r.employer||r.note?`<span class="j-sub">${esc(r.employer||r.note)}</span>`:''}
+    ${r.ref?`<span class="j-case">Case ${esc(r.ref.job.id)}</span>`:''}
+    <span class="j-record-foot">${statusTag(r.status)}${r.score!=null && ['Job Applications','Job Matches','Recruitment Referrals','Interviews'].includes(r.section)?`<b>${esc(r.score)}% · ${band(r.score)}</b>`:''}</span>
+  </button>`;
+}
+
 function bind(root, model, actions) {
   const form=root.querySelector('form'), el=name=>form.elements.namedItem(name);
+  const scroller=root.closest('.view');
+  const nav=root.querySelector('.j-nav');
+  const box=root.querySelector('#j-filter-box');
   let page=0;
+  function showPage(index, scrollToRecords=false) {
+    root.querySelectorAll('.j-panel').forEach((panel,i)=>{panel.hidden=i!==index;});
+    nav.querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    scroller.scrollTop = scrollToRecords ? nav.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop : 0;
+    nav.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+  function filters(open) {
+    box.hidden=!open;
+    form.querySelector('[aria-controls="j-filter-box"]').setAttribute('aria-expanded',String(open));
+  }
   const filterNames=['kind','status','score','from','to'];
   const showField=(field, selector, visible)=>{
     root.querySelector(selector).hidden=!visible;
@@ -324,66 +399,81 @@ function bind(root, model, actions) {
     const group=el('group').value;
     const rows=(category==='Recruitment' && group ? model.groups[group] : model.categories[category]) || [];
     showField('kind','[data-journey-kind]',category==='Case Management');
-    showField('score','[data-journey-score]',rows.some(x=>x.score != null));
+    const scored=rows.some(x=>x.score!=null);
+    showField('score','[data-journey-score]',scored);
+    el('sort').querySelector('[value="score"]').disabled=!scored;
+    if(!scored && el('sort').value==='score') el('sort').value='desc';
     const statuses=[...new Set(rows.map(x=>x.status))].sort();
     const selected=el('status').value;
     el('status').innerHTML='<option value="">All statuses</option>'+statuses.map(s=>`<option>${esc(s)}</option>`).join('');
     if (statuses.includes(selected)) el('status').value=selected;
     const active=filterNames.filter(name=>el(name).value).length;
     root.querySelector('[data-journey-active-filters]').textContent=active?' ('+active+')':'';
-    root.querySelector('[data-journey-heading]').textContent=group||category;
     const query=el('search').value.trim().toLowerCase(), from=el('from').value, to=el('to').value, invalid=from&&to&&from>to;
-    const filtered=invalid?[]:rows.filter(x=> (!query || [x.title,x.employer,x.order,x.kind,x.note,x.ref?.job.id].some(v=>String(v??'').toLowerCase().includes(query))) &&
+    const filtered=invalid?[]:rows.filter(x=> (!query || [x.title,x.employer,x.order,x.kind,x.note,x.ref?.job.id,x.section,x.status,x.feedback].some(v=>String(v??'').toLowerCase().includes(query))) &&
       (!el('kind').value||x.kind===el('kind').value) && (!el('status').value||x.status===el('status').value) &&
       (!el('score').value||band(x.score)===el('score').value) && (!from||x.date?.slice(0,10)>=from) && (!to||x.date?.slice(0,10)<=to));
     const sort=el('sort').value;
     filtered.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='score'?(b.score??-1)-(a.score??-1):(sort==='asc'?1:-1)*(a.date||'').localeCompare(b.date||''));
     const size=Number(el('size').value)||10, pages=Math.max(1,Math.ceil(filtered.length/size));
-    page=Math.min(page,pages-1);
-    root.querySelector('[data-journey-rows]').innerHTML=(invalid?'<p role="alert">The end date must be on or after the start date.</p>':filtered.slice(page*size,(page+1)*size).map(r=>`<article class="journey-record">
-      <h4>${jobLink(r,r.title)}</h4>${r.demo ? '<span class="tag tag--blue">Demo record</span>' : ''}${facts([['Date',r.date && F(r.date)],['Status',r.status],...(r.order?[['Job order',r.order],['Employer',r.employer]]:[]),...(r.score != null?[['Match score',r.score+'% · '+band(r.score)]]:[]),...(r.interview?[['Interview',F(r.interview)]]:[]),...(r.feedback?[['Employer feedback',r.feedback]]:[])])}
-      <button class="link-btn" type="button" data-journey-detail="${esc(r.key)}">View Details</button></article>`).join('')||'<p>No records match these filters.</p>');
-    root.querySelector('[data-journey-pages]').innerHTML=`<button type="button" class="btn btn--ghost btn--sm" data-journey-page="-1" ${page===0?'disabled':''}>Previous</button><span role="status">Page ${page+1} of ${pages} · ${filtered.length} records</span><button type="button" class="btn btn--ghost btn--sm" data-journey-page="1" ${page+1===pages?'disabled':''}>Next</button>`;
+    page=Math.max(0,Math.min(page,pages-1));
+    root.querySelector('[data-journey-heading]').textContent=quantity(filtered.length,'record');
+    const empty=invalid?'Choose an end date on or after the start date.':rows.length?'No activities match your filters.':'No records in this section.';
+    root.querySelector('[data-journey-rows]').innerHTML=filtered.slice(page*size,(page+1)*size).map(activityCard).join('') ||
+      `<div class="j-empty" role="status">${icon('search',24)}<p>${empty}</p>${active||query?'<button type="button" class="link-btn" data-journey-clear>Clear filters</button>':''}</div>`;
+    root.querySelector('[data-journey-pages]').innerHTML=pages===1?'':`<button type="button" class="btn btn--ghost" data-journey-page="-1" ${page===0?'disabled':''}>Previous</button><span role="status">${page+1} / ${pages}</span><button type="button" class="btn btn--ghost" data-journey-page="1" ${page+1===pages?'disabled':''}>Next</button>`;
   }
-  function resetScope() {
-    for (const name of ['kind','status','score']) el(name).value='';
+  function reset(names) {
+    for (const name of names) el(name).value='';
+    page=0;
   }
   function select(value) {
-    for (const name of [...filterNames,'search']) el(name).value='';
-    page=0;
+    reset([...filterNames,'search']);
     const hasGroup=Object.hasOwn(model.groups,value);
     el('category').value=hasGroup?'Recruitment':value;
     el('group').value=hasGroup?value:'';
     if (value==='Case Management') el('kind').value='EIS';
-    root.querySelector('.journey-filter-panel').open=value==='Case Management';
+    filters(false);
     draw();
+    showPage(2,true);
   }
   form.addEventListener('submit',e=>e.preventDefault());
   form.addEventListener('input',e=>{if(e.target.name==='search'){page=0;draw();}});
   form.addEventListener('change',e=>{
-    if (e.target.name==='category') { el('group').value=''; resetScope(); }
-    if (e.target.name==='group') resetScope();
+    if(e.target.name==='category') el('group').value='';
+    if(['category','group'].includes(e.target.name)) reset(['kind','status','score']);
     page=0;draw();
   });
   root.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     const d=b.dataset;
-    if (d.journeyJump) {
-      select(d.journeyJump);
-      root.querySelector('#journey-history').scrollIntoView();root.querySelector('#journey-history h2').focus({preventScroll:true});
+    if (d.section!==undefined) showPage(Number(d.section),scroller.scrollTop>0 && d.section!=='0');
+    else if(d.journeyJump) select(d.journeyJump);
+    else if(d.journeyProfile!==undefined) actions.profile();
+    else if(d.toggleFilters!==undefined) {
+      filters(box.hidden);
+      if(box.hidden) form.querySelector('[aria-controls="j-filter-box"]').focus({preventScroll:true});
     } else if(d.journeyClear!==undefined) {
-      for (const name of filterNames) el(name).value='';
-      page=0;draw();
-    } else if(d.journeyTop!==undefined) {root.querySelector('#journey-overview').scrollIntoView();root.querySelector('#journey-overview').focus({preventScroll:true});}
-    else if(d.journeyPage){page+=Number(d.journeyPage);draw();}
-    else if(d.journeyDetail){const r=model.all.find(x=>x.key===d.journeyDetail);if(r)actions.details(r);}
-    else if(d.journeyExport!==undefined)actions.export();
-    else if(d.journeyCopy!==undefined){
-      if (navigator.clipboard) navigator.clipboard.writeText(model.profile.id).then(()=>{b.textContent='Copied';},()=>actions.copy(model.profile.id));
+      reset([...filterNames,'search']);draw();
+    } else if(d.journeyPage){
+      page+=Number(d.journeyPage);draw();
+      const heading=root.querySelector('[data-journey-heading]');
+      scroller.scrollTop+=heading.getBoundingClientRect().top-scroller.getBoundingClientRect().top-nav.offsetHeight-10;
+      heading.focus({preventScroll:true});
+    } else if(d.journeyDetail){
+      const r=model.all.find(x=>x.key===d.journeyDetail);
+      if(r)actions.details(r);
+    } else if(d.journeyCopy!==undefined){
+      if (navigator.clipboard) navigator.clipboard.writeText(model.profile.id).then(()=>{
+        const label=b.querySelector('[role=status]');
+        label.textContent='Copied';
+        setTimeout(()=>{label.textContent='';},1800);
+      },()=>actions.copy(model.profile.id));
       else actions.copy(model.profile.id);
     }
   });
+  root.closest('#app').querySelector('[data-journey-export]').addEventListener('click',actions.export);
   draw();
 }
-window.MFJ_JOURNEY = { build:buildMfjJourney, render, bind, facts, esc, band, format:F };
+window.MFJ_JOURNEY = { build:buildMfjJourney, header, footer, render, bind, facts, profileDetails, esc, band, format:F };
 })();
