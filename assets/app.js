@@ -1022,9 +1022,9 @@
     const body = `${searchBar('Case, vacancy or employer')}${scopeControl}${filterBtns(defs)}${officerChip}${period}${extraFilters}
       <div class="row row--between"><p class="sub">${plural(list.length, 'case')} · <button type="button" class="link-btn" data-act="basket-csv">Download CSV</button></p><button type="button" class="link-btn" data-act="basket-sort">${ui.sort === 'ageing' ? 'Ageing' : 'Newest'} ${icon('down', 14)}</button></div>
       ${selBar}<div class="list">${rows || empty('No cases match.')}</div>${pager}`;
-    const footer = sup
-      ? `<button type="button" class="btn btn--ghost" data-act="job-order">＋ Add Job Order</button><button type="button" class="btn btn--primary" data-act="reassign" ${ui.selected.size ? '' : 'disabled'}>${ui.selected.size ? `Reassign ${plural(ui.selected.size, 'case')}` : 'Select cases to reassign'}</button>`
-      : '<button type="button" class="btn btn--primary" data-act="job-order">＋ Add Job Order</button>';
+    const footer = `<button type="button" class="btn btn--sm ${sup ? 'btn--ghost' : 'btn--primary'}" data-act="job-order">${icon('plus', 15)}Add Job Order</button>` +
+      (sup ? `<button type="button" class="btn btn--primary btn--sm" data-act="reassign"
+        ${ui.selected.size ? `aria-label="Reassign ${plural(ui.selected.size, 'case')}"` : 'disabled title="Select cases to reassign"'}>Reassign${ui.selected.size ? ` (${ui.selected.size})` : ''}</button>` : '');
     return layout({ top: topTitle('Work Basket'), body, footer, nav: 'basket' });
   }
 

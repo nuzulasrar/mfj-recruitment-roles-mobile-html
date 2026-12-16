@@ -428,6 +428,27 @@ a.stat:hover, button.stat:hover { border-color: var(--blue); box-shadow: 0 3px 1
 .btn--soft { background: var(--blue-soft); color: var(--blue); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+/* Compact Work Basket actions with a 44px touch target. */
+.footer:has([data-act="job-order"]) {
+  padding: 8px 16px;
+  gap: 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.footer:has([data-act="job-order"]) > .btn {
+  position: relative;
+  min-block-size: 36px;
+  padding: 6px;
+  gap: 4px;
+  line-height: 1.3;
+}
+.footer:has([data-act="job-order"]) > .btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px -1px;
+}
+
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 10px; font-size: 12.5px; }
 .notice--red { background: var(--red-soft); color: var(--red-ink); }
 .notice--amber { background: var(--amber-soft); color: var(--amber-ink); }
