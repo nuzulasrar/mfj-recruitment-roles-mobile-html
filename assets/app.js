@@ -1168,12 +1168,12 @@
     const close='<div class="sheet__foot"><button type="button" class="btn btn--primary" data-act="close-sheet">Close</button></div>';
     J.bind(root,model,{
       details:r=>openSheet(sheetHead('Journey Activity',esc(model.profile.name))+
-        J.facts([['Activity',r.title],['Type',r.kind||r.section],['Date',r.date&&J.format(r.date)],['Status',r.status],['Job order',r.order],['Employer',r.employer],['Match score',r.score!=null?r.score+'%':null],['Interview',r.interview&&J.format(r.interview)],['Employer feedback',r.feedback],['Details',r.note]])+
+        J.facts([['Activity',r.title],['Type',r.kind||r.section],['Date',r.date&&J.format(r.date)],['Status',r.status],['Job order',r.order],['Employer',r.employer],['Match score',r.score!=null?r.score+'% · '+J.band(r.score):null],['Interview',r.interview&&J.format(r.interview)],['Employer feedback',r.feedback],['Details',r.note]])+
         (r.ref?`<a class="link-btn" href="#/case/${encodeURIComponent(r.ref.job.id)}" data-act="close-sheet">Open recruitment case</a>`:'')+close),
       copy:id=>openSheet(sheetHead('MFJ ID','Copy this ID')+`<p>${esc(id)}</p>`+close),
       export:()=>download('MFJ-journey-'+(model.profile.id||pendingJourney.candidate.id)+'.csv','text/csv',csvOf([
-        ['Jobseeker','MFJ ID','Category','Date','Activity','Case','Job order','Employer','Match score','Status','Interview','Employer feedback','Details'],
-        ...model.all.map(r=>[model.profile.name,model.profile.id,r.section,r.date,r.title,r.ref?.job.id,r.order,r.employer,r.score,r.status,r.interview,r.feedback,r.note])
+        ['Jobseeker','MFJ ID','Category','Date','Activity','Case','Job order','Employer','Match score','Match tier','Status','Interview','Employer feedback','Details'],
+        ...model.all.map(r=>[model.profile.name,model.profile.id,r.section,r.date,r.title,r.ref?.job.id,r.order,r.employer,r.score,J.band(r.score),r.status,r.interview,r.feedback,r.note])
       ]))
     });
   }

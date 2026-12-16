@@ -183,7 +183,6 @@ function buildMfjJourney(current, rows, canReadInterviews) {
     }
     add('Job Matches', applied || row.date, job.title, 'Referred', fields);
     add('Recruitment Referrals', row.date, job.title, status, { ...fields, note: officer });
-    add('Case Management', row.date, job.id, job.status, { ...fields, kind: 'Recruitment case', note: job.title });
     for (const item of interviews) {
       add('Interviews', item.date, job.title, item.results?.[record.id] || 'Result pending',
         { ...fields, note: item.mode, feedback: item === last ? feedback : '' });
@@ -203,8 +202,8 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   const first = rows.at(-1);
   const placementDate = started || demoPlacement?.start;
   const stages = [
-    { label: 'Registered', date: profile.registered },
-    { label: 'Engagement', date: example?.engagement, caption: example?.engagement ? 'TA001' : '' },
+    { label: 'Registered', date: example?.engagement ? null : profile.registered,
+      caption: example?.engagement ? 'Engagement TA001 ' + F(example.engagement) : '', completed: Boolean(profile.registered) },
     { label: 'EIS', date: eisStart, caption: eisEnd ? 'to ' + F(eisEnd) : '' },
     { label: 'OB Public', date: obStart, caption: obEnd ? 'to ' + F(obEnd) : '' },
     { label: 'Counselling', date: example?.counselling[0] || demo?.counselling[0] },
@@ -215,8 +214,10 @@ function buildMfjJourney(current, rows, canReadInterviews) {
   ];
 
   const recruitment = Object.values(groups).flat();
-  const categories = { Recruitment: recruitment, ...modules };
-  const all = Object.values(categories).flat();
+  // Documents remain in the activity history and export without a separate tab.
+  const { Documents, ...activityModules } = modules;
+  const categories = { Recruitment: recruitment, ...activityModules };
+  const all = [...Object.values(categories).flat(), ...Documents];
   return { profile, stages, groups, categories: { 'All Activities': all, ...categories }, all };
 }
 
@@ -226,9 +227,10 @@ const facts = pairs => `<dl class="journey-facts">${pairs.map(([label,value])=>`
 const jobLink = (r, text) => r.ref ? `<a href="#/case/${encodeURIComponent(r.ref.job.id)}">${esc(text)}</a>` : esc(text);
 function render(model,current) {
   const {profile:p, stages,groups:g,categories:c} = model;
+  const best = Math.max(...g['Job Matches'].map(row => row.score ?? 0));
   const metrics = [
     ['Job Applications',g['Job Applications'].length,g['Job Applications'].filter(x=>x.status==='Shortlisted').length+' shortlisted','Job Applications'],
-    ['Job Matches',g['Job Matches'].length,g['Job Matches'].length?'Highest '+Math.max(...g['Job Matches'].map(x=>x.score||0))+'%':'No matches','Job Matches'],
+    ['Job Matches',g['Job Matches'].length,g['Job Matches'].length?'Highest '+best+'% · '+band(best):'No matches','Job Matches'],
     ['Recruitment Referrals',g['Recruitment Referrals'].length,current.interviews.length+' linked interview(s)','Recruitment Referrals'],
     ['Events Attended',c.Event.length,c.Event.filter(x=>x.kind==='Career fair').length+' career fairs','Event'],
     ['Trainings Completed',c.Training.length,'Professional development','Training'],
@@ -274,7 +276,7 @@ function render(model,current) {
       ${p.demo ? '<p class="sub">Counts include sample activities.</p>' : ''}<div class="journey-metrics">
       ${metrics.map(([name,count,note,key])=>`<button type="button" class="btn btn--ghost" data-journey-jump="${esc(key)}"><strong>${count}</strong><span>${esc(name)}</span><small>${esc(note)}</small></button>`).join('')}</div>
       <h3 class="h2" id="journey-lifecycle">Journey Lifecycle</h3>
-      <ol class="timeline journey-lifecycle" aria-labelledby="journey-lifecycle" role="list">${stages.map((s,i)=>`<li class="${!s.date && !s.current ? 'is-pending' : ''}"${s.current ? ' aria-current="step"' : ''}>
+      <ol class="timeline journey-lifecycle" aria-labelledby="journey-lifecycle" role="list">${stages.map((s,i)=>`<li class="${!s.date && !s.current && !s.completed ? 'is-pending' : ''}"${s.current ? ' aria-current="step"' : ''}>
         <span class="journey-step" aria-hidden="true">${i+1}</span><b>${esc(s.label)}</b>
         <p class="sub">${s.date ? esc(F(s.date)) : ''}${s.date && s.caption ? '<br>' : ''}${esc(s.caption || (!s.date ? 'Not recorded' : ''))}</p>
       </li>`).join('')}</ol>
@@ -287,9 +289,9 @@ function render(model,current) {
         <details class="journey-filter-panel">
           <summary>Filters<span data-journey-active-filters></span></summary>
           <div class="journey-filter-fields">
-            <label data-journey-kind hidden>Record type <select class="select" name="kind" disabled><option value="">All records</option><option>EIS</option><option>OB Public</option><option>Recruitment case</option></select></label>
+            <label data-journey-kind hidden>Record type <select class="select" name="kind" disabled><option value="">All records</option><option>EIS</option><option>OB Public</option></select></label>
             <label>Status <select class="select" name="status"></select></label>
-            <label data-journey-score hidden>Match score <select class="select" name="score" disabled><option value="">All scores</option><option value="Top">90–100%</option><option value="High">80–89%</option><option value="Medium">60–79%</option><option value="Low">Below 60%</option></select></label>
+            <label data-journey-score hidden>Match score <select class="select" name="score" disabled><option value="">All scores</option><option value="Top">Top · 90–100%</option><option value="High">High · 80–89%</option><option value="Medium">Medium · 60–79%</option><option value="Low">Low · Below 60%</option></select></label>
             <label>From <input type="date" name="from"></label>
             <label>To <input type="date" name="to"></label>
             <button class="link-btn" type="button" data-journey-clear>Clear filters</button>
@@ -383,5 +385,5 @@ function bind(root, model, actions) {
   });
   draw();
 }
-window.MFJ_JOURNEY = { build:buildMfjJourney, render, bind, facts, esc, format:F };
+window.MFJ_JOURNEY = { build:buildMfjJourney, render, bind, facts, esc, band, format:F };
 })();
