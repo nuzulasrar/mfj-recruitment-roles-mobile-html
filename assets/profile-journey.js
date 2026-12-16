@@ -328,7 +328,7 @@ function profileDetails(p,record) {
     ${p.employer||p.position||p.start?facts([['Current employer',p.employer],['Current position',p.position],['Employment start date',p.start&&F(p.start)]]):''}
     <h3>Key information</h3>
     ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
-    ${facts([['Highest education',p.education],['Experience',p.experience],['Residential state',p.state],['Expected salary',p.salary],['Preferred industry',p.industry],['Referral source',p.source]])}
+    ${facts([['Highest education',p.education],['Experience',p.experience],['Residential state',p.state],['Preferred industry',p.industry],['Referral source',p.source]])}
   </div>`;
 }
 function header(back) {
