@@ -440,6 +440,8 @@ function bind(root, model, actions) {
   form.addEventListener('submit',e=>e.preventDefault());
   form.addEventListener('input',e=>{if(e.target.name==='search'){page=0;draw();}});
   form.addEventListener('change',e=>{
+    // Search already updates on input. Redrawing on blur replaces the button being tapped.
+    if(e.target.name==='search') return;
     if(e.target.name==='category') el('group').value='';
     if(['category','group'].includes(e.target.name)) reset(['kind','status','score']);
     page=0;draw();
